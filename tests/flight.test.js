@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appearances } from "../behavior_pack/scripts/appearances.js";
 import { abortFlight, advanceFlight, followFlight, planFlight } from "../behavior_pack/scripts/flight.js";
 import { key } from "../behavior_pack/scripts/terrain.js";
 
@@ -34,10 +33,6 @@ function finish(pet, flight) {
   }
   assert.fail("Flight did not land within its job deadline.");
 }
-
-test("Sora is the only appearance with flight", () => {
-  assert.deepEqual(appearances.filter(profile => profile?.canFly).map(profile => profile.icon), ["sora"]);
-});
 
 test("a work hop clears the ledge before crossing and ends at the original waypoint", () => {
   const { dimension, pet } = fixture([["1,4,0", stone]]);
@@ -94,7 +89,7 @@ test("flight rejects ceilings, unloaded corridors, hazardous landings, and exces
   assert.equal(planFlight(dimension, takeoff, { x: 0, y: 8, z: 0 }), undefined);
 });
 
-test("a new obstruction aborts the hop and Sora can retreat to the takeoff tile", () => {
+test("a new obstruction aborts the hop and the companion can retreat to the takeoff tile", () => {
   const { dimension, pet, blocks } = fixture([["1,3,0", air]]);
   const flight = planFlight(dimension, takeoff, { x: 2, y: 4, z: 0 });
   assert.equal(advanceFlight(pet, flight), "flying");

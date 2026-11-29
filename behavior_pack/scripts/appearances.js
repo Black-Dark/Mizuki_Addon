@@ -120,6 +120,7 @@ export const appearances = [
   {
     icon: "oc_hikari_takami_9175bb8b", hudTheme: "blue",
     uiTheme: { name: "Quiet Sky", accent: "#8FBBEB", trim: "#F9DAAB" },
+    canFly: true,
     "name": "Hikari Takami",
     "voice": "Hikari",
     "trait": "Quiet, sweet, unnervingly observant",
@@ -195,6 +196,7 @@ export const appearances = [
   {
     icon: "oc_caelum_drayven_clive_19ff5f63", hudTheme: "silver",
     uiTheme: { name: "Dove Steel", accent: "#8896AA", trim: "#DCD6CA" },
+    canFly: true,
     "name": "Caelum Drayven Clive",
     "voice": "Caelum",
     "trait": "Soft-spoken, affectionate, stubborn",
@@ -225,6 +227,7 @@ export const appearances = [
   {
     icon: "oc_aoi_takami_05685620", hudTheme: "blue",
     uiTheme: { name: "Cobalt Gale", accent: "#4B6ED2", trim: "#9CB8FB" },
+    canFly: true,
     "name": "Aoi Takami",
     "voice": "Aoi",
     "trait": "Independent, composed, deeply protective",
@@ -285,6 +288,7 @@ export const appearances = [
   {
     icon: "oc_sora_aizawa_yamada_star_touched_shadow_05082cda", hudTheme: "blue",
     uiTheme: { name: "Starlit Shadow", accent: "#606CC9", trim: "#E9DB9D" },
+    canFly: true,
     "name": "Sora Aizawa-Yamada — “Star-Touched Shadow”",
     "voice": "Sora",
     "trait": "Restless, curious, star-struck",
@@ -615,6 +619,7 @@ export const appearances = [
   {
     icon: "oc_akio_vermilion_e403fe3a", hudTheme: "gold",
     uiTheme: { name: "Vermilion Gold", accent: "#E69A48", trim: "#F7CD7D" },
+    canFly: true,
     "name": "Akio Vermilion",
     "voice": "Akio",
     "trait": "Quiet, stubborn, fiercely loyal",
@@ -630,6 +635,7 @@ export const appearances = [
   {
     icon: "oc_akito_takami_todoroki_3f70b00a", hudTheme: "red",
     uiTheme: { name: "Cinder Cherry", accent: "#AE4651", trim: "#DC8B78" },
+    canFly: true,
     "name": "Akito Takami-Todoroki",
     "voice": "Akito",
     "trait": "Moody, mischievous, secretly sensitive",
@@ -645,6 +651,7 @@ export const appearances = [
   {
     icon: "oc_sora_takami_b75aef73", hudTheme: "silver",
     uiTheme: { name: "Cloud Silver", accent: "#B8C2CF", trim: "#ACDCE5" },
+    canFly: true,
     "name": "Sora Takami",
     "voice": "Sora",
     "trait": "Serene, teasing, quietly rebellious",
@@ -690,6 +697,7 @@ export const appearances = [
   {
     icon: "oc_akito_takami_todoroki_7afc3c30", hudTheme: "red",
     uiTheme: { name: "Flameheart", accent: "#EC7244", trim: "#FFBE80" },
+    canFly: true,
     "name": "Akito Takami-Todoroki (Chibi 2)",
     "voice": "Akito",
     "trait": "Short-tempered, protective, quietly affectionate",
@@ -720,6 +728,7 @@ export const appearances = [
   {
     icon: "oc_ace_morningstar_death_9431d9a5", hudTheme: "red",
     uiTheme: { name: "Blood Moon", accent: "#8D4659", trim: "#D6937D" },
+    canFly: true,
     "name": "Ace Morningstar Death",
     "voice": "Ace",
     "trait": "Calm, guarded, intimidatingly protective",

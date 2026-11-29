@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.9.1
+
+- All ten companions with wing rigs now share Sora’s wing animation and short flights over ledges, obstacles, and gaps. They use the same safe-landing checks and ground-climb fallback.
+
 ## 3.9.0
 
 - Introduce 56 individual recruitable companions with separate entity IDs, spawn eggs, names, personalities, and matching UI themes. One companion can be bonded to each player at a time.
