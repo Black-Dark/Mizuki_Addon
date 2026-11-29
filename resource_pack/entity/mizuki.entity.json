@@ -159,6 +159,9 @@
         "archive_idle_tired": "animation.ochub.companion.archive_idle_tired"
       },
       "scripts": {
+        "pre_animation": [
+          "v.cc_appearance = query.property('cc:appearance');"
+        ],
         "animate": [
           "pose"
         ]

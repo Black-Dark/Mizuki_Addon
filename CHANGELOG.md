@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.9.0
+
+- Introduce 56 individual recruitable companions with separate entity IDs, spawn eggs, names, personalities, and matching UI themes. One companion can be bonded to each player at a time.
+- The Snowdrop Whistle opens the roster for new players and allows existing players to recruit a different companion after confirmation. Backpack and moving cargo transfer to the new companion.
+- Convert saved non-Mizuki variants to their matching entity when the owner and companion are loaded in suitable terrain. Preserve the existing name tag, health, effects, items, and ownership during conversion.
+
 ## 3.8.2
 
 - Give each of the 56 skins a named UI theme with its own accent and trim. The appearance picker, whistle, workshop, build and crafting menus use the active skin’s theme and portrait. The companion HUD shows the active theme name.

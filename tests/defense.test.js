@@ -4,11 +4,11 @@ import { canStrike, mobThreat } from "../behavior_pack/scripts/defense.js";
 
 test("recognizes a living custom mob without relying on its family tags", () => {
   const custom = { typeId: "example:mob", isValid: true, getComponent: () => ({ currentValue: 10 }) };
-  assert.ok(mobThreat(custom, "ochub:mizuki_todoroki"));
-  for (const typeId of ["minecraft:player", "ochub:mizuki_todoroki"]) {
-    assert.equal(mobThreat({ ...custom, typeId }, "ochub:mizuki_todoroki"), false);
+  assert.ok(mobThreat(custom));
+  for (const typeId of ["minecraft:player", "ochub:mizuki_todoroki", "ochub:sora"]) {
+    assert.equal(mobThreat({ ...custom, typeId }), false);
   }
-  assert.equal(mobThreat({ ...custom, getComponent: () => ({ currentValue: 0 }) }, "ochub:mizuki_todoroki"), false);
+  assert.equal(mobThreat({ ...custom, getComponent: () => ({ currentValue: 0 }) }), false);
 });
 
 test("strikes only within reach and with a clear line of sight", () => {

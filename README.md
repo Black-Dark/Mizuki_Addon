@@ -14,7 +14,9 @@ The starting point is the supplied Chibi_Companions_Mizuki-3.0.mcaddon. The work
 
 ## Companion UI themes
 
-Each of the 56 skins has a named theme. Changing your companion’s appearance updates your companion menus and HUD readouts. The Snowdrop Whistle shows the matching theme name.
+Use the Snowdrop Whistle or `/chibi:call` to choose from 56 individual companions. Each has its own spawn egg, personality and UI theme. You can bond with one companion at a time. To change companions, use **Recruit another companion** in the whistle menu. The old companion leaves after you confirm and their supplies transfer to the new companion.
+
+Existing worlds keep their recruited character and inventory. Saved non-Mizuki characters convert to their own entity when they and their owner are loaded and there is a safe spot to stand.
 
 To apply that palette to Minecraft’s hotbar, meters and supported container screens, select it with the gear icon on the Mizuki resource pack before joining the world. A Realm uses its configured pack selection for those textures.
 

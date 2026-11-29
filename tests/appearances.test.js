@@ -51,7 +51,7 @@ test("saved appearance indices resolve to a matching model, texture, and menu ic
     const key = index === 0 || !profile ? "default" : icon;
     assert.equal(arrays.geometries["Array.variants"][index], "Geometry." + key);
     assert.equal(arrays.textures["Array.skins"][index], "Texture." + key);
-    if (!profile) assert.equal(appearanceOf({ getProperty: () => index }).icon, "mizuki");
+    if (!profile) assert.equal(appearanceOf({ typeId: "ochub:mizuki_todoroki", getProperty: () => index }).icon, "mizuki");
     const model = archiveModels.get(client.geometry[key])
       ?? json("resource_pack/models/entity/" + icon + ".geo.json")["minecraft:geometry"][0];
     assert.equal(model.description.identifier, client.geometry[key]);
@@ -117,7 +117,7 @@ test("each archive appearance has its own dialogue and exactly one grounded idle
     assert.ok(animations[client.animations[alias]]);
     assert.equal(animations[client.animations[alias]].bones.root, undefined);
     assert.match(condition, /query.property\('cc:pose'\) == 'idle'/);
-    for (const match of condition.matchAll(/cc:appearance'\) == (\d+)/g)) {
+    for (const match of condition.matchAll(/v\.cc_appearance == (\d+)/g)) {
       const index = Number(match[1]);
       assert.ok(!cases.has(index), "appearance has more than one idle gesture");
       cases.set(index, alias);

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { appearanceKey, appearanceOf, hudThemes } from "../behavior_pack/scripts/appearances.js";
+import { appearanceKey, appearanceOf, appearances, companionType, hudThemes, isCompanion, legacyCompanionType } from "../behavior_pack/scripts/appearances.js";
+import { snapshot } from "../behavior_pack/scripts/inventory.js";
 import { cell, distance2, safeArrival } from "../behavior_pack/scripts/terrain.js";
 
 const main = readFileSync(new URL("../behavior_pack/scripts/main.js", import.meta.url), "utf8")
@@ -31,9 +32,14 @@ function start() {
   const prompts = [];
   const displayedForms = [];
   const warnings = [];
+  let spawnCount = 0;
+  let rejectSlot;
   const dimension = {
     id: "minecraft:overworld",
     getEntities: () => [...pets.values()],
+    spawnEntity(typeId, location) {
+      return addPet(undefined, { typeId, id: "spawned-" + ++spawnCount, location, rejectSlot });
+    },
     getBlock: ({ y }) => y < 4 ? { typeId: "minecraft:stone" } : { typeId: "minecraft:air", isAir: true }
   };
   const world = {
@@ -55,12 +61,12 @@ function start() {
       return new Promise(resolve => prompts.push(resolve));
     }
   }
-  const exports = runInNewContext(main + "\n;({ getTask, getHudMode, openMenus, recallTo, showMenu, useWorkbenchGear, cycleHud, stopGuide, displayHud });", {
-    world, system: { beforeEvents: signals(), currentTick: 100, runInterval() {} },
-    cell, distance2, safeArrival,
+  const exports = runInNewContext(main + "\n;({ getTask, getHudMode, openMenus, recallTo, showMenu, useWorkbenchGear, cycleHud, stopGuide, displayHud, selectCompanion, locate });", {
+    world, system: { beforeEvents: signals(), currentTick: 100, runInterval() {}, async waitTicks() {} },
+    cell, distance2, safeArrival, snapshot,
     GameMode: { Spectator: "spectator", Creative: "creative" }, PlayerPermissionLevel: { Member: 1, Operator: 2 },
     ActionFormData: Form, FormCancelationReason: { UserBusy: "busy" },
-    appearanceOf, hudThemes,
+    appearanceOf, appearances, companionType, hudThemes, isCompanion, legacyCompanionType,
     console: { warn: value => warnings.push(value) }
   });
   function addPlayer(id) {
@@ -75,19 +81,38 @@ function start() {
     players.set(id, player);
     return player;
   }
-  function addPet(owner, { stays = false, failingInventory = false } = {}) {
+  function addPet(owner, {
+    stays = false, failingInventory = false, typeId = legacyCompanionType,
+    id = owner + "-pet", location = { x: 1.5, y: 4, z: 0.5 }, rejectSlot
+  } = {}) {
     const properties = new Map([["cc:owner", owner], ["cc:stay", stays]]);
     const state = new Map([["cc:pose", "fly"]]);
     const events = [];
-    const bag = { size: 63, getItem: slot => slot === 0 ? {} : undefined };
+    const items = new Map(owner ? [[0, { typeId: "minecraft:stone" }]] : []);
+    const bag = {
+      size: 63,
+      getItem: slot => items.get(slot),
+      setItem(slot, item) {
+        if (slot === rejectSlot) throw new Error("Test inventory write denied");
+        items.set(slot, item);
+      }
+    };
+    const health = {
+      currentValue: 24,
+      setCurrentValue(value) { this.currentValue = value; }
+    };
     const pet = {
-      id: owner + "-pet", typeId: "ochub:mizuki_todoroki", dimension, isValid: true,
-      location: { x: 1.5, y: 4, z: 0.5 }, events,
+      id, typeId, dimension, location, events, isValid: true, nameTag: "",
+      getTags: () => [],
+      getEffects: () => [],
+      remove() { this.isValid = false; pets.delete(this.id); },
       getDynamicProperty: name => properties.get(name),
       setDynamicProperty: (name, value) => properties.set(name, value),
       getProperty: name => state.get(name),
       setProperty: (name, value) => state.set(name, value),
       getComponent(name) {
+        if (name === "minecraft:health") return health;
+        if (name === "minecraft:tameable") return { tame: () => true };
         if (name !== "minecraft:inventory") return;
         if (failingInventory) throw new Error("Test inventory unavailable");
         return { container: bag };
@@ -97,11 +122,11 @@ function start() {
       clearVelocity() {},
       extinguishFire() {}
     };
-    records.set("cc:owner-link:" + owner, pet.id);
+    if (owner) records.set("cc:owner-link:" + owner, pet.id);
     pets.set(pet.id, pet);
     return pet;
   }
-  return { ...exports, world, addPlayer, addPet, prompts, displayedForms, warnings };
+  return { ...exports, world, addPlayer, addPet, prompts, displayedForms, warnings, rejectTransferAt: slot => { rejectSlot = slot; } };
 }
 
 test("join restores Stay and clears an airborne pose; duplicate load events preserve a live job", () => {
@@ -239,15 +264,13 @@ test("each owner's companion menu and HUD follow their own skin", async () => {
   const { addPlayer, addPet, displayedForms, prompts, showMenu, displayHud } = start();
   const first = addPlayer("first");
   const second = addPlayer("second");
-  const firstPet = addPet(first.id);
-  const secondPet = addPet(second.id);
-  firstPet.setProperty(appearanceKey, 1);
-  secondPet.setProperty(appearanceKey, 22);
+  const firstPet = addPet(first.id, { typeId: companionType(appearances[1]) });
+  const secondPet = addPet(second.id, { typeId: companionType(appearances[22]) });
 
   const menus = [showMenu(first), showMenu(second)];
   assert.match(displayedForms[0].heading, /Storm Blue/);
   assert.match(displayedForms[1].heading, /Starlit Shadow/);
-  const portrait = form => form.buttons.find(button => button.label === "Change Appearance").icon;
+  const portrait = form => form.buttons.find(button => button.label === "Recruit another companion").icon;
   assert.equal(portrait(displayedForms[0]), "textures/ui/companions/sora");
   assert.notEqual(portrait(displayedForms[1]), portrait(displayedForms[0]));
   prompts.forEach(resolve => resolve({ canceled: true }));
@@ -257,9 +280,69 @@ test("each owner's companion menu and HUD follow their own skin", async () => {
   for (const player of [first, second]) {
     player.onScreenDisplay = { setActionBar: text => readouts.set(player.id, text) };
   }
-  firstPet.setProperty(appearanceKey, 2);
-  displayHud(first, firstPet, undefined, 1);
+  const nextPet = addPet(first.id, { typeId: companionType(appearances[2]) });
+  displayHud(first, nextPet, undefined, 1);
   displayHud(second, secondPet, undefined, 1);
   assert.match(readouts.get(first.id), /Yukishiro · Moonlight/);
   assert.match(readouts.get(second.id), /Sora · Starlit Shadow/);
+});
+
+test("a saved variant migrates once, preserving the bond, health and inventory", () => {
+  const { addPlayer, addPet, world, locate } = start();
+  const player = addPlayer("owner");
+  const original = addPet(player.id, { stays: true });
+  const cargo = { typeId: "minecraft:chest", amount: 9 };
+  original.nameTag = "Bluebird";
+  original.setProperty(appearanceKey, 1);
+  original.getComponent("minecraft:inventory").container.setItem(48, cargo);
+  original.getComponent("minecraft:health").setCurrentValue(19);
+  world.afterEvents.playerSpawn.fire({ player, initialSpawn: true });
+
+  const migrated = locate(player);
+  assert.equal(migrated.typeId, companionType(appearances[1]));
+  assert.equal(migrated.nameTag, "Bluebird");
+  assert.equal(migrated.getDynamicProperty("cc:stay"), true);
+  assert.equal(migrated.getComponent("minecraft:health").currentValue, 19);
+  assert.equal(migrated.getComponent("minecraft:inventory").container.getItem(48), cargo);
+  assert.equal(original.isValid, false);
+  world.afterEvents.entityLoad.fire({ entity: migrated });
+  assert.equal(locate(player), migrated);
+});
+
+test("a failed migration leaves the legacy companion and its cargo available", () => {
+  const { addPlayer, addPet, world, locate, rejectTransferAt, warnings } = start();
+  const player = addPlayer("owner");
+  const original = addPet(player.id);
+  original.setProperty(appearanceKey, 1);
+  rejectTransferAt(0);
+  world.afterEvents.playerSpawn.fire({ player, initialSpawn: true });
+  assert.equal(locate(player), original);
+  assert.equal(original.getComponent("minecraft:inventory").container.getItem(0).typeId, "minecraft:stone");
+  assert.match(warnings[0], /Test inventory write denied/);
+});
+
+test("the roster recruits a new entity and requires confirmation to replace it", async () => {
+  const { addPlayer, prompts, displayedForms, locate, selectCompanion } = start();
+  const player = addPlayer("owner");
+  player.onScreenDisplay = { setActionBar() {} };
+  const firstSelection = selectCompanion(player);
+  await new Promise(setImmediate);
+  prompts[0]({ selection: 1 });
+  await firstSelection;
+  const sora = locate(player);
+  assert.equal(sora.typeId, companionType(appearances[1]));
+  const cargo = { typeId: "minecraft:diamond", amount: 2, nameTag: "Recovered" };
+  sora.getComponent("minecraft:inventory").container.setItem(62, cargo);
+  const secondSelection = selectCompanion(player, sora.id);
+  await new Promise(setImmediate);
+  prompts[1]({ selection: 2 });
+  await new Promise(setImmediate);
+  assert.equal(locate(player), sora);
+  assert.match(displayedForms[2].heading, /Recruit Yukishiro/);
+  prompts[2]({ selection: 0 });
+  await secondSelection;
+  const yukishiro = locate(player);
+  assert.equal(yukishiro.typeId, companionType(appearances[2]));
+  assert.equal(yukishiro.getComponent("minecraft:inventory").container.getItem(62), cargo);
+  assert.equal(sora.isValid, false);
 });

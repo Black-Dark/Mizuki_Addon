@@ -7,61 +7,61 @@
         "default": {
           "animations": [
             {
-              "idle": "query.property('cc:appearance') >= 9 ? 0.0 : (1.0 - math.clamp(query.modified_move_speed * 6.0, 0.0, 1.0))"
+              "idle": "v.cc_appearance >= 9 ? 0.0 : (1.0 - math.clamp(query.modified_move_speed * 6.0, 0.0, 1.0))"
             },
             {
-              "walk": "query.property('cc:appearance') >= 9 ? 0.0 : (math.clamp(query.modified_move_speed * 6.0, 0.0, 1.0))"
+              "walk": "v.cc_appearance >= 9 ? 0.0 : (math.clamp(query.modified_move_speed * 6.0, 0.0, 1.0))"
             },
             {
-              "look": "query.property('cc:appearance') >= 9 ? 0.0 : (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0))"
+              "look": "v.cc_appearance >= 9 ? 0.0 : (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0))"
             },
             {
-              "idle_mizuki": "query.property('cc:appearance') == 0 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
+              "idle_mizuki": "v.cc_appearance == 0 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
             },
             {
-              "idle_sora": "query.property('cc:appearance') == 1 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
+              "idle_sora": "v.cc_appearance == 1 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
             },
             {
-              "idle_yukishiro": "query.property('cc:appearance') == 2 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
+              "idle_yukishiro": "v.cc_appearance == 2 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
             },
             {
-              "idle_shion": "query.property('cc:appearance') == 3 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
+              "idle_shion": "v.cc_appearance == 3 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
             },
             {
-              "idle_lucien": "query.property('cc:appearance') == 4 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
+              "idle_lucien": "v.cc_appearance == 4 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
             },
             {
-              "idle_naoki": "query.property('cc:appearance') == 5 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
+              "idle_naoki": "v.cc_appearance == 5 && query.property('cc:pose') == 'idle' ? 1 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0) : 0"
             },
             {
-              "archive_walk": "query.property('cc:appearance') >= 9 ? (math.clamp((query.modified_move_speed - 0.02) * 5.5, 0.0, 1.0)) : 0.0"
+              "archive_walk": "v.cc_appearance >= 9 ? (math.clamp((query.modified_move_speed - 0.02) * 5.5, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_look": "query.property('cc:appearance') >= 9 ? (1.0 - math.clamp((query.modified_move_speed - 0.02) * 5.5, 0.0, 1.0)) : 0.0"
+              "archive_look": "v.cc_appearance >= 9 ? (1.0 - math.clamp((query.modified_move_speed - 0.02) * 5.5, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_stern": "(query.property('cc:appearance') == 9 || query.property('cc:appearance') == 23 || query.property('cc:appearance') == 29 || query.property('cc:appearance') == 44 || query.property('cc:appearance') == 49 || query.property('cc:appearance') == 51 || query.property('cc:appearance') == 52) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_stern": "(v.cc_appearance == 9 || v.cc_appearance == 23 || v.cc_appearance == 29 || v.cc_appearance == 44 || v.cc_appearance == 49 || v.cc_appearance == 51 || v.cc_appearance == 52) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_shy": "(query.property('cc:appearance') == 12 || query.property('cc:appearance') == 24 || query.property('cc:appearance') == 27 || query.property('cc:appearance') == 35 || query.property('cc:appearance') == 37) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_shy": "(v.cc_appearance == 12 || v.cc_appearance == 24 || v.cc_appearance == 27 || v.cc_appearance == 35 || v.cc_appearance == 37) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_grin": "(query.property('cc:appearance') == 13 || query.property('cc:appearance') == 19 || query.property('cc:appearance') == 26 || query.property('cc:appearance') == 28 || query.property('cc:appearance') == 32 || query.property('cc:appearance') == 33 || query.property('cc:appearance') == 38 || query.property('cc:appearance') == 40 || query.property('cc:appearance') == 41 || query.property('cc:appearance') == 50) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_grin": "(v.cc_appearance == 13 || v.cc_appearance == 19 || v.cc_appearance == 26 || v.cc_appearance == 28 || v.cc_appearance == 32 || v.cc_appearance == 33 || v.cc_appearance == 38 || v.cc_appearance == 40 || v.cc_appearance == 41 || v.cc_appearance == 50) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_soft": "(query.property('cc:appearance') == 15 || query.property('cc:appearance') == 16 || query.property('cc:appearance') == 30 || query.property('cc:appearance') == 39 || query.property('cc:appearance') == 46 || query.property('cc:appearance') == 54) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_soft": "(v.cc_appearance == 15 || v.cc_appearance == 16 || v.cc_appearance == 30 || v.cc_appearance == 39 || v.cc_appearance == 46 || v.cc_appearance == 54) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_smirk": "(query.property('cc:appearance') == 10 || query.property('cc:appearance') == 21 || query.property('cc:appearance') == 22 || query.property('cc:appearance') == 25 || query.property('cc:appearance') == 34 || query.property('cc:appearance') == 45 || query.property('cc:appearance') == 53) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_smirk": "(v.cc_appearance == 10 || v.cc_appearance == 21 || v.cc_appearance == 22 || v.cc_appearance == 25 || v.cc_appearance == 34 || v.cc_appearance == 45 || v.cc_appearance == 53) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_slant": "(query.property('cc:appearance') == 14 || query.property('cc:appearance') == 18 || query.property('cc:appearance') == 20 || query.property('cc:appearance') == 42 || query.property('cc:appearance') == 43 || query.property('cc:appearance') == 56 || query.property('cc:appearance') == 58) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_slant": "(v.cc_appearance == 14 || v.cc_appearance == 18 || v.cc_appearance == 20 || v.cc_appearance == 42 || v.cc_appearance == 43 || v.cc_appearance == 56 || v.cc_appearance == 58) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_blank": "(query.property('cc:appearance') == 11 || query.property('cc:appearance') == 48) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_blank": "(v.cc_appearance == 11 || v.cc_appearance == 48) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             },
             {
-              "archive_idle_tired": "(query.property('cc:appearance') == 17 || query.property('cc:appearance') == 31 || query.property('cc:appearance') == 36 || query.property('cc:appearance') == 47 || query.property('cc:appearance') == 55 || query.property('cc:appearance') == 57) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
+              "archive_idle_tired": "(v.cc_appearance == 17 || v.cc_appearance == 31 || v.cc_appearance == 36 || v.cc_appearance == 47 || v.cc_appearance == 55 || v.cc_appearance == 57) && query.property('cc:pose') == 'idle' ? (1.0 - math.clamp(query.modified_move_speed * 8.0, 0.0, 1.0)) : 0.0"
             }
           ],
           "blend_transition": 0.12,
@@ -102,10 +102,10 @@
           "animations": [
             "carry",
             {
-              "walk": "query.property('cc:appearance') >= 9 ? 0.0 : (math.clamp(query.modified_move_speed * 4.0, 0.0, 0.65))"
+              "walk": "v.cc_appearance >= 9 ? 0.0 : (math.clamp(query.modified_move_speed * 4.0, 0.0, 0.65))"
             },
             {
-              "archive_carry_walk": "query.property('cc:appearance') >= 9 ? (math.clamp((query.modified_move_speed - 0.02) * 5.5, 0.0, 1.0)) : 0.0"
+              "archive_carry_walk": "v.cc_appearance >= 9 ? (math.clamp((query.modified_move_speed - 0.02) * 5.5, 0.0, 1.0)) : 0.0"
             }
           ],
           "blend_transition": 0.1,
@@ -259,10 +259,10 @@
         "pickup": {
           "animations": [
             {
-              "pickup": "query.property('cc:appearance') >= 9 ? 0.0 : (1.0)"
+              "pickup": "v.cc_appearance >= 9 ? 0.0 : (1.0)"
             },
             {
-              "archive_pickup": "query.property('cc:appearance') >= 9 ? (1.0) : 0.0"
+              "archive_pickup": "v.cc_appearance >= 9 ? (1.0) : 0.0"
             }
           ],
           "blend_transition": 0.09,
@@ -340,10 +340,10 @@
         "happy": {
           "animations": [
             {
-              "happy": "query.property('cc:appearance') >= 9 ? 0.0 : (1.0)"
+              "happy": "v.cc_appearance >= 9 ? 0.0 : (1.0)"
             },
             {
-              "archive_happy": "query.property('cc:appearance') >= 9 ? (1.0) : 0.0"
+              "archive_happy": "v.cc_appearance >= 9 ? (1.0) : 0.0"
             }
           ],
           "blend_transition": 0.09,
@@ -383,10 +383,10 @@
         "climb": {
           "animations": [
             {
-              "climb": "query.property('cc:appearance') >= 9 ? 0.0 : (1.0)"
+              "climb": "v.cc_appearance >= 9 ? 0.0 : (1.0)"
             },
             {
-              "archive_climb": "query.property('cc:appearance') >= 9 ? (1.0) : 0.0"
+              "archive_climb": "v.cc_appearance >= 9 ? (1.0) : 0.0"
             }
           ],
           "blend_transition": 0.1,

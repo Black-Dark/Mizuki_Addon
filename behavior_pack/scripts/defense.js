@@ -1,7 +1,8 @@
+import { isCompanion } from "./appearances.js";
 import { clearSight, distance2, offset } from "./terrain.js";
 
-export function mobThreat(entity, companionType) {
-  return entity?.isValid && entity.typeId !== "minecraft:player" && entity.typeId !== companionType
+export function mobThreat(entity) {
+  return entity?.isValid && entity.typeId !== "minecraft:player" && !isCompanion(entity)
     && (entity.getComponent("minecraft:health")?.currentValue ?? 0) > 0;
 }
 

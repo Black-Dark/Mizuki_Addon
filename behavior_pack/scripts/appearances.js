@@ -839,6 +839,21 @@ export const appearances = [
   },
 ];
 
+export const legacyCompanionType = "ochub:mizuki_todoroki";
+
+export function companionType(profile) {
+  return profile === appearances[0] ? legacyCompanionType : "ochub:" + profile.icon;
+}
+
+const companionProfiles = new Map(appearances.filter(Boolean).map(profile => [companionType(profile), profile]));
+
+export function isCompanion(entity) {
+  return companionProfiles.has(entity?.typeId);
+}
+
 export function appearanceOf(companion) {
-  return appearances[companion?.getProperty(appearanceKey)] ?? appearances[0];
+  if (companion?.typeId === legacyCompanionType) {
+    return appearances[companion.getProperty(appearanceKey)] ?? appearances[0];
+  }
+  return companionProfiles.get(companion?.typeId) ?? appearances[0];
 }
