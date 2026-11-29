@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { appearanceKey, appearanceOf, hudThemes } from "../behavior_pack/scripts/appearances.js";
 import { cell, distance2, safeArrival } from "../behavior_pack/scripts/terrain.js";
 
 const main = readFileSync(new URL("../behavior_pack/scripts/main.js", import.meta.url), "utf8")
@@ -28,6 +29,7 @@ function start() {
   const pets = new Map();
   const records = new Map();
   const prompts = [];
+  const displayedForms = [];
   const warnings = [];
   const dimension = {
     id: "minecraft:overworld",
@@ -44,18 +46,21 @@ function start() {
     tickingAreaManager: { removeAllTickingAreas() {} }
   };
   class Form {
-    title() { return this; }
+    buttons = [];
+    title(value) { this.heading = value; return this; }
     body() { return this; }
-    button() { return this; }
-    show() { return new Promise(resolve => prompts.push(resolve)); }
+    button(label, icon) { this.buttons.push({ label, icon }); return this; }
+    show() {
+      displayedForms.push(this);
+      return new Promise(resolve => prompts.push(resolve));
+    }
   }
-  const exports = runInNewContext(main + "\n;({ getTask, getHudMode, openMenus, recallTo, showMenu, useWorkbenchGear, cycleHud, stopGuide });", {
+  const exports = runInNewContext(main + "\n;({ getTask, getHudMode, openMenus, recallTo, showMenu, useWorkbenchGear, cycleHud, stopGuide, displayHud });", {
     world, system: { beforeEvents: signals(), currentTick: 100, runInterval() {} },
     cell, distance2, safeArrival,
     GameMode: { Spectator: "spectator", Creative: "creative" }, PlayerPermissionLevel: { Member: 1, Operator: 2 },
     ActionFormData: Form, FormCancelationReason: { UserBusy: "busy" },
-    appearanceOf: () => ({ name: "Mizuki", greeting: "Ready", voice: "Mizuki" }),
-    hudThemes: { orchid: { name: "Amethyst", color: "§d" } },
+    appearanceOf, hudThemes,
     console: { warn: value => warnings.push(value) }
   });
   function addPlayer(id) {
@@ -96,7 +101,7 @@ function start() {
     pets.set(pet.id, pet);
     return pet;
   }
-  return { ...exports, world, addPlayer, addPet, prompts, warnings };
+  return { ...exports, world, addPlayer, addPet, prompts, displayedForms, warnings };
 }
 
 test("join restores Stay and clears an airborne pose; duplicate load events preserve a live job", () => {
@@ -228,4 +233,33 @@ test("malformed HUD settings recover to Companion and ending bed guidance clears
   getTask(player.id).guide = {};
   stopGuide(player);
   assert.equal(displays.at(-1), "");
+});
+
+test("each owner's companion menu and HUD follow their own skin", async () => {
+  const { addPlayer, addPet, displayedForms, prompts, showMenu, displayHud } = start();
+  const first = addPlayer("first");
+  const second = addPlayer("second");
+  const firstPet = addPet(first.id);
+  const secondPet = addPet(second.id);
+  firstPet.setProperty(appearanceKey, 1);
+  secondPet.setProperty(appearanceKey, 22);
+
+  const menus = [showMenu(first), showMenu(second)];
+  assert.match(displayedForms[0].heading, /Storm Blue/);
+  assert.match(displayedForms[1].heading, /Starlit Shadow/);
+  const portrait = form => form.buttons.find(button => button.label === "Change Appearance").icon;
+  assert.equal(portrait(displayedForms[0]), "textures/ui/companions/sora");
+  assert.notEqual(portrait(displayedForms[1]), portrait(displayedForms[0]));
+  prompts.forEach(resolve => resolve({ canceled: true }));
+  await Promise.all(menus);
+
+  const readouts = new Map();
+  for (const player of [first, second]) {
+    player.onScreenDisplay = { setActionBar: text => readouts.set(player.id, text) };
+  }
+  firstPet.setProperty(appearanceKey, 2);
+  displayHud(first, firstPet, undefined, 1);
+  displayHud(second, secondPet, undefined, 1);
+  assert.match(readouts.get(first.id), /Yukishiro · Moonlight/);
+  assert.match(readouts.get(second.id), /Sora · Starlit Shadow/);
 });

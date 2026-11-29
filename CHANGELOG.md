@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.8.2
+
+- Give each of the 56 skins a named UI theme with its own accent and trim. The appearance picker, whistle, workshop, build and crafting menus use the active skin’s theme and portrait. The companion HUD shows the active theme name.
+- Build a matching resource-pack palette for every skin, covering the hotbar, hearts, armor and hunger meters, experience bar, title screen, and supported container screens. Select the matching palette in Bedrock’s resource-pack settings.
+
 ## 3.8.1
 
 - Fixed the missing equipment import used by companion gear and treat taming. Salve and biscuits only apply after payment, and failed uses return the item. Guard Biscuits preserve stronger resistance. Camp Tags stay reusable.

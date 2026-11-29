@@ -82,3 +82,12 @@ footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-
 .theme-picker label,.theme-picker span{font-size:.875rem;color:var(--muted)}
 .theme-picker select{max-width:100%;min-height:44px;padding:.35rem 1.8rem .35rem .6rem;border:1px solid #655679;border-radius:.35rem;background:#292436;color:var(--paper);font:inherit}
 .hud-readouts strong{color:var(--companion-accent,#d7b9ff)}
+
+/* The companion selector previews the palette across both illustrated screens. */
+.meters #hearts img,.xp::before,.slots button,.container-grid span{background-blend-mode:luminosity}
+.meters #hearts img{filter:drop-shadow(0 0 2px var(--companion-accent,#9A5CC6))}
+.xp::before{background-color:var(--companion-accent,#9A5CC6)}
+.slots button{background-color:color-mix(in srgb,var(--companion-accent,#9A5CC6) 48%,transparent)}
+.slots button[aria-pressed=true]::after{outline:1px solid var(--companion-trim,#DEB3F2)}
+.container-preview{background:color-mix(in srgb,var(--companion-accent,#9A5CC6) 43%,white);border-color:var(--companion-trim,#DEB3F2)}
+.container-grid span{background-color:var(--companion-accent,#9A5CC6)}

@@ -2,27 +2,34 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { deflateSync, inflateSync } from "node:zlib";
 
-const accents = {
-  blue: [88, 133, 250],
-  aqua: [70, 207, 218],
-  silver: [192, 202, 218],
-  red: [240, 96, 104],
-  gold: [244, 176, 72],
-  rose: [231, 102, 173],
-  lime: [133, 203, 97]
+import { appearances } from "../behavior_pack/scripts/appearances.js";
+
+const originalFolders = {
+  mizuki: "orchid", sora: "blue", yukishiro: "silver", shion: "red",
+  oc_kuro_aizawa_9a31ea06: "aqua", oc_akito_kazehane_e584c413: "gold",
+  oc_lucien_kurose_67d60195: "rose", oc_haruki_sakamata_60138914: "lime"
 };
 
 const textureNames = [
   ...Array.from({ length: 9 }, (_, slot) => "hotbar_" + slot),
   "hotbar_start_cap", "hotbar_end_cap", "selected_hotbar_slot",
   "heart", "heart_half", "heart_background",
+  "armor_empty", "armor_half", "armor_full",
+  "hunger_background", "hunger_half", "hunger_full",
   "experiencebarempty", "experiencebarfull", "experiencenub",
   "background_panel", "dialog_background_opaque", "dialog_background_opaque_overlap_bottom",
   "cell_image", "cell_image_darkgrey", "cell_image_normal",
   "highlight_slot", "pocket_ui_highlight_selected_slot", "pocket_ui_highlight_slot",
   "recipe_back_panel", "recipe_book_pane_bg", "recipe_book_item_bg", "recipe_book_touch_cell_selected",
-  "player_preview_border", "arrow_active", "filled_progress_bar", "empty_progress_bar"
+  "player_preview_border", "arrow_active", "filled_progress_bar", "empty_progress_bar",
+  "mizuki_title/twilight", "mizuki_title/idle", "mizuki_title/focus", "mizuki_title/pressed"
 ];
+
+const trimTextures = new Set([
+  "hotbar_start_cap", "hotbar_end_cap", "selected_hotbar_slot", "experiencenub",
+  "highlight_slot", "pocket_ui_highlight_slot", "pocket_ui_highlight_selected_slot",
+  "recipe_book_touch_cell_selected", "player_preview_border", "arrow_active", "mizuki_title/focus"
+]);
 
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
@@ -107,20 +114,43 @@ function tint(image, accent) {
 const resourceRoot = process.argv[2];
 if (!resourceRoot) throw new Error("Pass the staged resource pack directory.");
 const manifest = JSON.parse((await readFile(join(resourceRoot, "manifest.json"), "utf8")).replace(/^\uFEFF/, ""));
-// Fail before writing a partial release if the manifest and palette definitions disagree.
-const expected = new Set(["orchid", ...Object.keys(accents)]);
-const declared = new Set(manifest.subpacks.map(({ folder_name }) => folder_name));
-if (manifest.subpacks.length !== expected.size || [...expected].some(theme => !declared.has(theme))) {
-  throw new Error("The resource manifest must list all eight supported palettes exactly once.");
+const [defaultAppearance, ...otherAppearances] = appearances.filter(Boolean);
+// Bedrock uses the final entry as the default. Reuse the eight published folder names.
+const themedAppearances = [...otherAppearances, defaultAppearance];
+const colorPattern = /^#[0-9a-f]{6}$/i;
+const accents = new Set();
+const names = new Set();
+for (const { name, uiTheme } of themedAppearances) {
+  if (!uiTheme?.name || !colorPattern.test(uiTheme.accent) || !colorPattern.test(uiTheme.trim)) {
+    throw new Error("Missing or invalid UI theme for " + name);
+  }
+  if (accents.has(uiTheme.accent.toLowerCase()) || names.has(uiTheme.name)) {
+    throw new Error("Duplicate UI theme for " + name);
+  }
+  accents.add(uiTheme.accent.toLowerCase());
+  names.add(uiTheme.name);
 }
-const textures = await Promise.all(textureNames.map(async name => [
-  name, await readFile(join(resourceRoot, "textures", "ui", name + ".png"))
-]));
-for (const { folder_name: theme } of manifest.subpacks) {
-  const output = join(resourceRoot, "subpacks", theme, "textures", "ui");
-  await mkdir(output, { recursive: true });
-  const accent = accents[theme];
-  await Promise.all(textures.map(async ([name, png]) => {
-    await writeFile(join(output, name + ".png"), accent ? tint(readRgba(png, name), accent) : png);
-  }));
+manifest.subpacks = themedAppearances.map(({ icon, voice, uiTheme }) => ({
+  folder_name: originalFolders[icon] ?? icon,
+  name: uiTheme.name + " · " + voice,
+  memory_tier: 1,
+  memory_performance_tier: 1
+}));
+const rgb = color => color.slice(1).match(/../g).map(channel => Number.parseInt(channel, 16));
+const textures = await Promise.all(textureNames.map(async name => {
+  const png = await readFile(join(resourceRoot, "textures", "ui", name + ".png"));
+  return { name, png, image: readRgba(png, name) };
+}));
+for (const [index, { folder_name: folder }] of manifest.subpacks.entries()) {
+  const appearance = themedAppearances[index];
+  const { accent, trim } = appearance.uiTheme;
+  const output = join(resourceRoot, "subpacks", folder, "textures", "ui");
+  await mkdir(join(output, "mizuki_title"), { recursive: true });
+  const primary = rgb(accent);
+  const highlight = rgb(trim);
+  await Promise.all(textures.map(({ name, png, image }) => writeFile(
+    join(output, name + ".png"),
+    appearance === defaultAppearance ? png : tint(image, trimTextures.has(name) ? highlight : primary)
+  )));
 }
+await writeFile(join(resourceRoot, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");

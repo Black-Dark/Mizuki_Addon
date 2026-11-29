@@ -10,7 +10,7 @@ import { canClimb, cell, center, clearSight, distance2, getBlock, key, ledgeRout
 import { eligible, forgetPlacement, harvest, heldTool, makeTrigger, reachableCandidates, trackPlacement, withinWorkRange } from "./resources.js";
 
 const TYPE = "ochub:mizuki_todoroki";
-const PACK_VERSION = "3.8.1";
+const PACK_VERSION = "3.8.2";
 const BACKPACK_CAPACITY = 36;
 const ACTIVITY_TICKS = 320;
 const WORK_BATCH_SIZE = 4;
@@ -471,10 +471,11 @@ async function openCraftMenu(player) {
     return reply(player, "Bring your companion within five blocks to open their crafting menu.");
   }
   if (!nearbyCraftingTable(pet)) return reply(player, "Place a crafting table within four blocks of your companion.");
-  const form = new ActionFormData().title("Companion Crafting").body("Choose a supported recipe. Your companion will use the nearby crafting table and your inventory.");
+  const appearance = appearanceOf(pet);
+  const form = companionForm(appearance, "Companion Crafting").body("Choose a supported recipe. Your companion will use the nearby crafting table and your inventory.");
   for (const recipe of CRAFTING_RECIPES) {
     const ingredients = recipe.ingredients.map(([id, count]) => `${count} ${id.split(":")[1].replaceAll("_", " ")}`);
-    form.button(`${recipe.count} ${recipe.name}\n${ingredients.join(", ")}`);
+    form.button(`${recipe.count} ${recipe.name}\n${ingredients.join(", ")}`, companionPortrait(appearance));
   }
   const result = await form.show(player);
   if (!player.isValid || result.canceled || result.selection === undefined) return;
@@ -573,9 +574,10 @@ async function openBuildMenu(player) {
   }
   const site = cell(player.location);
   const dimensionId = player.dimension.id;
-  const form = new ActionFormData().title("Companion Builds")
+  const appearance = appearanceOf(pet);
+  const form = companionForm(appearance, "Companion Builds")
     .body(`The structure goes southeast of ${key(site)}. Keep the site clear and level, and stand here while choosing.`)
-    .button("Oak Starter Cabin\n92 oak planks, 4 glass panes")
+    .button("Oak Starter Cabin\n92 oak planks, 4 glass panes", companionPortrait(appearance))
     .button("Stone Watch Post\n32 cobblestone");
   const result = await form.show(player);
   if (!player.isValid || result.canceled || result.selection === undefined) return;
@@ -591,9 +593,10 @@ async function openWorkshopMenu(player) {
   if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator) return;
   const pet = locate(player);
   if (!pet) return reply(player, "Call your companion first.");
-  const form = new ActionFormData().title("Moving and crafting")
+  const appearance = appearanceOf(pet);
+  const form = companionForm(appearance, "Moving and crafting")
     .body("Mark two opposite corners to pack supported, empty furniture. Bring one Moving Box and one roll of Packing Tape for every nine blocks.")
-    .button("Mark house corner").button("Pack marked house").button("Take moving cargo")
+    .button("Mark house corner", companionPortrait(appearance)).button("Pack marked house").button("Take moving cargo")
     .button("Craft at crafting table").button("Clear house selection");
   const result = await form.show(player);
   if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator || result.canceled) return;
@@ -670,12 +673,12 @@ async function changeAppearance(player, companionId) {
   const pages = Math.ceil(options.length / pageSize);
   let page = Math.floor(options.findIndex(([index]) => index === current) / pageSize);
   while (player.isValid && fullMember(player) && player.getGameMode() !== GameMode.Spectator) {
-    const form = new ActionFormData().title("Change Appearance")
+    const form = companionForm(appearances[current], "Change Appearance")
       .body(`Page ${page + 1} of ${pages}`);
     const choices = options.slice(page * pageSize, (page + 1) * pageSize);
-    for (const [index, { icon, name, trait }] of choices) {
-      const label = index === current ? `${name} (Current)` : name;
-      form.button(`${label}\n${trait}`, `textures/ui/companions/${icon}`);
+    for (const [index, appearance] of choices) {
+      const label = index === current ? `${appearance.name} (Current)` : appearance.name;
+      form.button(`${label}\n${hudTheme(appearance).color}${appearance.uiTheme.name}§r`, companionPortrait(appearance));
     }
     const navigation = [];
     if (page > 0) { form.button("Previous page"); navigation.push(page - 1); }
@@ -718,9 +721,9 @@ async function showMenu(player) {
     const sortEnabled = !player.getDynamicProperty(sortOffKey);
     const workPaused = !!player.getDynamicProperty(workOffKey);
     const appearance = appearanceOf(pet);
-    const form = new ActionFormData().title(pet ? appearance.name : "Chibi Companions").body([
+    const form = (pet ? companionForm(appearance, appearance.name) : new ActionFormData().title("Chibi Companions")).body([
       "Chibi Companions " + PACK_VERSION,
-      ...(pet ? ["HUD theme: " + hudTheme(appearance).name] : []),
+      ...(pet ? [appearance.trait] : []),
       bag ? `Backpack  ${bag.size - bag.emptySlotsCount} / ${bag.size} slots` : "Your companion is away or hasn’t joined you yet.",
       ...(bag && bag.size < BACKPACK_CAPACITY ? ["This companion still has its older backpack."] : []),
       ...(moving?.size ? [`Moving inventory  ${moving.size - moving.emptySlotsCount} / ${moving.size} slots`] : []),
@@ -731,8 +734,8 @@ async function showMenu(player) {
       `Chest sorting  ${sortEnabled ? "On" : "Paused"}`
     ].join("\n"));
     const actions = [];
-    function button(label, action) {
-      form.button(label);
+    function button(label, action, icon) {
+      form.button(label, icon);
       actions.push(action);
     }
     if (pet) {
@@ -745,7 +748,7 @@ async function showMenu(player) {
     button("Call companion", summonOrRecall);
     if (pet) {
       const companionId = pet.id;
-      button("Change Appearance", () => changeAppearance(player, companionId));
+      button("Change Appearance", () => changeAppearance(player, companionId), companionPortrait(appearance));
       button(pet.getDynamicProperty(stayKey) ? "Follow me" : "Stay here", toggleStay);
     }
     button("Companion status", companionStatus);
@@ -1417,6 +1420,15 @@ function toggleStay(player) {
   reply(player, "Your companion will stay here. Use Call companion when you're ready.");
 }
 
+function companionForm(appearance, title) {
+  const { color } = hudTheme(appearance);
+  return new ActionFormData().title(`${title}\n${color}${appearance.uiTheme.name}§r`);
+}
+
+function companionPortrait(appearance) {
+  return "textures/ui/companions/" + appearance.icon;
+}
+
 function hudTheme(appearance) {
   return hudThemes[appearance.hudTheme] ?? hudThemes.orchid;
 }
@@ -1442,7 +1454,8 @@ function displayHud(player, pet, task, mode, appearance = appearanceOf(pet)) {
   const theme = hudTheme(appearance);
   const lines = [];
   if (mode & 1) {
-    const parts = [theme.color + (pet ? appearance.voice : "Companion") + "§r"];
+    const label = pet ? `${appearance.voice} · ${appearance.uiTheme.name}` : "Companion";
+    const parts = [theme.color + label + "§r"];
     if (pet) {
       const health = pet.getComponent("minecraft:health");
       const activity = pet.getDynamicProperty(stayKey) ? "Staying"
