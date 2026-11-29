@@ -107,16 +107,20 @@ function tint(image, accent) {
 const resourceRoot = process.argv[2];
 if (!resourceRoot) throw new Error("Pass the staged resource pack directory.");
 const manifest = JSON.parse((await readFile(join(resourceRoot, "manifest.json"), "utf8")).replace(/^\uFEFF/, ""));
+// Fail before writing a partial release if the manifest and palette definitions disagree.
+const expected = new Set(["orchid", ...Object.keys(accents)]);
+const declared = new Set(manifest.subpacks.map(({ folder_name }) => folder_name));
+if (manifest.subpacks.length !== expected.size || [...expected].some(theme => !declared.has(theme))) {
+  throw new Error("The resource manifest must list all eight supported palettes exactly once.");
+}
 const textures = await Promise.all(textureNames.map(async name => [
-  name, readRgba(await readFile(join(resourceRoot, "textures", "ui", name + ".png")), name)
+  name, await readFile(join(resourceRoot, "textures", "ui", name + ".png"))
 ]));
 for (const { folder_name: theme } of manifest.subpacks) {
   const output = join(resourceRoot, "subpacks", theme, "textures", "ui");
   await mkdir(output, { recursive: true });
-  if (theme === "orchid") continue; // Amethyst inherits the original pack textures.
   const accent = accents[theme];
-  if (!accent) throw new Error("Unknown UI palette: " + theme);
-  await Promise.all(textures.map(async ([name, image]) => {
-    await writeFile(join(output, name + ".png"), tint(image, accent));
+  await Promise.all(textures.map(async ([name, png]) => {
+    await writeFile(join(output, name + ".png"), accent ? tint(readRgba(png, name), accent) : png);
   }));
 }

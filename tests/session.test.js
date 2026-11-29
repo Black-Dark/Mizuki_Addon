@@ -5,7 +5,10 @@ import { runInNewContext } from "node:vm";
 import { cell, distance2, safeArrival } from "../behavior_pack/scripts/terrain.js";
 
 const main = readFileSync(new URL("../behavior_pack/scripts/main.js", import.meta.url), "utf8")
-  .replace(/^import .*;$/gm, "");
+  .replace(/^import .*;$/gm, line =>
+    line.includes('from "@minecraft/server"') && /\bEquipmentSlot\b/.test(line)
+      ? 'const EquipmentSlot = { Mainhand: "Mainhand" };'
+      : "");
 
 function signals() {
   const handlers = new Map();
@@ -46,12 +49,13 @@ function start() {
     button() { return this; }
     show() { return new Promise(resolve => prompts.push(resolve)); }
   }
-  const exports = runInNewContext(main + "\n;({ getTask, openMenus, recallTo, showMenu });", {
+  const exports = runInNewContext(main + "\n;({ getTask, getHudMode, openMenus, recallTo, showMenu, useWorkbenchGear, cycleHud, stopGuide });", {
     world, system: { beforeEvents: signals(), currentTick: 100, runInterval() {} },
     cell, distance2, safeArrival,
-    GameMode: { Spectator: "spectator" }, PlayerPermissionLevel: { Member: 1, Operator: 2 },
+    GameMode: { Spectator: "spectator", Creative: "creative" }, PlayerPermissionLevel: { Member: 1, Operator: 2 },
     ActionFormData: Form, FormCancelationReason: { UserBusy: "busy" },
     appearanceOf: () => ({ name: "Mizuki", greeting: "Ready", voice: "Mizuki" }),
+    hudThemes: { orchid: { name: "Amethyst", color: "§d" } },
     console: { warn: value => warnings.push(value) }
   });
   function addPlayer(id) {
@@ -146,4 +150,82 @@ test("a form completing after disconnect leaves the replacement session locked",
   prompts[1]({ canceled: true });
   await replacement;
   assert.equal(openMenus.has(current.id), false);
+});
+
+
+test("gear is owner-only, applies once, and restores payment when application fails", () => {
+  const { addPlayer, addPet, useWorkbenchGear } = start();
+  const player = addPlayer("owner");
+  const other = addPlayer("other");
+  const pet = addPet(player.id);
+  const inventoryComponent = pet.getComponent.bind(pet);
+  let health = 12, declineHeal = false, refusePayment = false, effect;
+  pet.getComponent = id => id === "minecraft:health" ? {
+    currentValue: health, effectiveMax: 24,
+    setCurrentValue(next) { if (declineHeal) return false; health = next; return true; }
+  } : inventoryComponent(id);
+  pet.getEffect = () => effect;
+  pet.addEffect = (_name, duration, { amplifier }) => effect = { duration, amplifier };
+  const stack = (typeId, amount) => ({ typeId, amount, clone() { return stack(typeId, this.amount); } });
+  let held = stack("cc:healing_salve", 2);
+  const equipment = {
+    getEquipment(slot) { assert.equal(slot, "Mainhand"); return held; },
+    setEquipment(slot, item) {
+      assert.equal(slot, "Mainhand");
+      if (refusePayment) return false;
+      held = item;
+      return true;
+    }
+  };
+  player.getComponent = other.getComponent = () => equipment;
+  const apply = () => useWorkbenchGear(player, pet, held.typeId);
+  useWorkbenchGear(other, pet, held.typeId);
+  assert.equal(health, 12);
+  refusePayment = true;
+  apply();
+  assert.equal(health, 12);
+  assert.equal(held.amount, 2);
+  refusePayment = false;
+  declineHeal = true;
+  apply();
+  assert.equal(held.amount, 2);
+  declineHeal = false;
+  apply();
+  assert.equal(health, 20);
+  assert.equal(held.amount, 1);
+  apply();
+  assert.equal(health, 24);
+  assert.equal(held, undefined);
+  held = stack("cc:guard_biscuit", 1);
+  effect = { amplifier: 1, duration: 40 };
+  apply();
+  assert.equal(effect.amplifier, 1);
+  assert.equal(held.amount, 1);
+  effect = undefined;
+  apply();
+  assert.equal(effect.duration, 600);
+  assert.equal(held, undefined);
+  held = stack("cc:camp_tag", 1);
+  apply();
+  assert.equal(pet.getDynamicProperty("cc:stay"), true);
+  apply();
+  assert.equal(pet.getDynamicProperty("cc:stay"), undefined);
+  assert.equal(held.amount, 1);
+});
+
+test("malformed HUD settings recover to Companion and ending bed guidance clears HUD Off", () => {
+  const { addPlayer, getTask, getHudMode, cycleHud, stopGuide } = start();
+  const player = addPlayer("owner");
+  const displays = [];
+  player.getRotation = () => ({ x: 0, y: -765 });
+  player.onScreenDisplay = { setActionBar: value => displays.push(value) };
+  player.setDynamicProperty("cc:hud_mode", "invalid");
+  assert.equal(getHudMode(player), 1);
+  cycleHud(player);
+  assert.equal(getHudMode(player), 2);
+  assert.match(displays.at(-1), /SE.*XYZ/);
+  player.setDynamicProperty("cc:hud_mode", 0);
+  getTask(player.id).guide = {};
+  stopGuide(player);
+  assert.equal(displays.at(-1), "");
 });

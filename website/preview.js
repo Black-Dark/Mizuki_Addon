@@ -87,7 +87,7 @@ const hudOptions = document.querySelector('.hud-options');
 const hudReadouts = document.querySelector('.hud-readouts');
 const companionSelect = document.getElementById('companion-theme');
 const themeName = document.getElementById('theme-name');
-let hudMode = 'off';
+let hudMode = 'companion';
 for (const [index, companion] of companionThemes.entries()) {
   const option = document.createElement('option');
   option.value = String(index);
@@ -121,7 +121,6 @@ hudOptions.addEventListener('click', event => {
   renderHud();
 });
 companionSelect.addEventListener('change', () => {
-  if (hudMode === 'off') hudMode = 'both';
   renderHud();
 });
 renderHud();

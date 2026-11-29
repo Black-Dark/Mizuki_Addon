@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.8.1
+
+- Fixed the missing equipment import used by companion gear and treat taming. Salve and biscuits only apply after payment, and failed uses return the item. Guard Biscuits preserve stronger resistance. Camp Tags stay reusable.
+- Let companions pack an empty Companion Workbench with other household blocks.
+- Restored invalid saved HUD preferences to Companion mode and clear the bed guidance prompt when switching back to HUD Off.
+- Include concrete files for every palette, including Amethyst. Align the website preview’s default and Off mode with the in-game HUD.
+
 ## 3.8.0
 
 - Added eight manually selectable resource-pack palettes for the hotbar, health hearts, XP bar and container screens. Amethyst is the default. The companion HUD readouts continue to follow the selected skin automatically.

@@ -1,5 +1,5 @@
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { BlockVolume, CommandPermissionLevel, CustomCommandStatus, EntityDamageCause, GameMode, ItemStack, Player, PlayerPermissionLevel, system, world } from "@minecraft/server";
+import { BlockVolume, CommandPermissionLevel, CustomCommandStatus, EntityDamageCause, EquipmentSlot, GameMode, ItemStack, Player, PlayerPermissionLevel, system, world } from "@minecraft/server";
 import { appearanceKey, appearanceOf, appearances, hudThemes } from "./appearances.js";
 import { abortFlight, advanceFlight, followFlight, planFlight } from "./flight.js";
 import { recoverStack } from "./death-recovery.js";
@@ -10,7 +10,7 @@ import { canClimb, cell, center, clearSight, distance2, getBlock, key, ledgeRout
 import { eligible, forgetPlacement, harvest, heldTool, makeTrigger, reachableCandidates, trackPlacement, withinWorkRange } from "./resources.js";
 
 const TYPE = "ochub:mizuki_todoroki";
-const PACK_VERSION = "3.8.0";
+const PACK_VERSION = "3.8.1";
 const BACKPACK_CAPACITY = 36;
 const ACTIVITY_TICKS = 320;
 const WORK_BATCH_SIZE = 4;
@@ -31,7 +31,7 @@ const HOUSE_BLOCKS = new Set((
   "minecraft:smithing_table minecraft:cartography_table minecraft:fletching_table minecraft:grindstone " +
   "minecraft:anvil minecraft:chipped_anvil minecraft:damaged_anvil " +
   "minecraft:bell minecraft:furnace minecraft:blast_furnace " +
-  "minecraft:smoker minecraft:brewing_stand minecraft:chest minecraft:barrel"
+  "minecraft:smoker minecraft:brewing_stand minecraft:chest minecraft:barrel cc:companion_workbench"
 ).split(" "));
 const CRAFTING_RECIPES = [
   { name: "Oak Planks", output: "minecraft:oak_planks", count: 4, ingredients: [["minecraft:oak_log", 1]] },
@@ -613,11 +613,10 @@ function consumeHeldItem(player, typeId) {
   const equipment = player.getComponent("minecraft:equippable");
   const held = equipment?.getEquipment(EquipmentSlot.Mainhand);
   if (held?.typeId !== typeId) return false;
-  if (held.amount > 1) {
-    held.amount--;
-    return equipment.setEquipment(EquipmentSlot.Mainhand, held);
-  }
-  return equipment.setEquipment(EquipmentSlot.Mainhand, undefined);
+  if (held.amount === 1) return equipment.setEquipment(EquipmentSlot.Mainhand, undefined);
+  const remaining = held.clone();
+  remaining.amount--;
+  return equipment.setEquipment(EquipmentSlot.Mainhand, remaining);
 }
 
 const workbenchGear = new Set(["cc:healing_salve", "cc:guard_biscuit", "cc:camp_tag"]);
@@ -625,25 +624,38 @@ const workbenchGear = new Set(["cc:healing_salve", "cc:guard_biscuit", "cc:camp_
 function useWorkbenchGear(player, companion, item) {
   if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator
     || !companion.isValid || locate(player)?.id !== companion.id) return;
-  const held = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand);
+  const equipment = player.getComponent("minecraft:equippable");
+  const held = equipment?.getEquipment(EquipmentSlot.Mainhand);
   if (held?.typeId !== item || player.dimension.id !== companion.dimension.id
     || distance2(player.location, companion.location) > 25) return;
   if (item === "cc:camp_tag") return toggleStay(player);
 
+  let apply;
   if (item === "cc:healing_salve") {
     const health = companion.getComponent("minecraft:health");
     if (!health || health.currentValue <= 0 || health.currentValue >= health.effectiveMax) {
       return reply(player, "Your companion doesn't need salve right now.");
     }
-    if (!health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 8))) return;
+    apply = () => health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 8));
   } else {
-    if ((companion.getEffect("resistance")?.duration ?? 0) >= 20 * 20) {
+    const resistance = companion.getEffect("resistance");
+    if (resistance && (resistance.amplifier > 0 || resistance.duration >= 20 * 20)) {
       return reply(player, "Your companion already has enough resistance.");
     }
-    companion.addEffect("resistance", 30 * 20, { amplifier: 0, showParticles: false });
+    apply = () => Boolean(companion.addEffect("resistance", 30 * 20, { amplifier: 0, showParticles: false }));
   }
-  if (player.getGameMode() !== GameMode.Creative) consumeHeldItem(player, item);
-  reply(player, item === "cc:healing_salve" ? "Applied Healing Salve to your companion." : "Your companion has damage resistance for 30 seconds.");
+
+  const consumesItem = player.getGameMode() !== GameMode.Creative;
+  if (consumesItem && !consumeHeldItem(player, item)) return;
+  let applied = false;
+  try {
+    applied = apply();
+  } finally {
+    if (consumesItem && !applied && !equipment.setEquipment(EquipmentSlot.Mainhand, held)) {
+      throw new Error("Could not return unused companion gear to the player's hand.");
+    }
+  }
+  if (applied) reply(player, item === "cc:healing_salve" ? "Applied Healing Salve to your companion." : "Your companion has damage resistance for 30 seconds.");
 }
 
 async function changeAppearance(player, companionId) {
@@ -682,7 +694,7 @@ async function changeAppearance(player, companionId) {
       if (ownedPet?.id !== companionId) return reply(player, "Call your companion before changing its appearance.");
       if (index === saved) return;
       ownedPet.setProperty(appearanceKey, index);
-      displayHud(player, ownedPet, tasks.get(player.id), player.getDynamicProperty(hudKey) ?? defaultHudMode, appearance);
+      displayHud(player, ownedPet, tasks.get(player.id), getHudMode(player), appearance);
       return speak(player, appearance, appearance.greeting);
     }
     const next = navigation[result.selection - choices.length];
@@ -737,7 +749,7 @@ async function showMenu(player) {
       button(pet.getDynamicProperty(stayKey) ? "Follow me" : "Stay here", toggleStay);
     }
     button("Companion status", companionStatus);
-    const hudMode = player.getDynamicProperty(hudKey) ?? defaultHudMode;
+    const hudMode = getHudMode(player);
     button("HUD: " + hudModes[hudMode] + " · Change mode", cycleHud);
     if (workPaused) button("Resume automatic work", resumeWork);
     else button("Pause automatic work", pauseWork);
@@ -1316,6 +1328,9 @@ function stopGuide(player, message = "Home guidance stopped.") {
     follow(pet, task);
   }
   task.guide = undefined;
+  const mode = getHudMode(player);
+  if (mode) displayHud(player, pet, task, mode);
+  else if (player.isValid) player.onScreenDisplay.setActionBar("");
   if (message) reply(player, message);
 }
 
@@ -1406,8 +1421,13 @@ function hudTheme(appearance) {
   return hudThemes[appearance.hudTheme] ?? hudThemes.orchid;
 }
 
+function getHudMode(player) {
+  const saved = player.getDynamicProperty(hudKey);
+  return Number.isInteger(saved) && saved >= 0 && saved < hudModes.length ? saved : defaultHudMode;
+}
+
 function cycleHud(player) {
-  const next = ((player.getDynamicProperty(hudKey) ?? defaultHudMode) + 1) % hudModes.length;
+  const next = (getHudMode(player) + 1) % hudModes.length;
   player.setDynamicProperty(hudKey, next);
   const task = tasks.get(player.id);
   if (!task?.guide) {
@@ -1445,7 +1465,7 @@ function displayHud(player, pet, task, mode, appearance = appearanceOf(pet)) {
   if (mode & 2) {
     const { x, y, z } = cell(player.location);
     const sector = Math.round(player.getRotation().y / 45);
-    const heading = compassPoints[(sector + 8) % 8];
+    const heading = compassPoints[((sector % 8) + 8) % 8];
     lines.push(theme.color + heading + "§r  XYZ " + x + " / " + y + " / " + z);
   }
   player.onScreenDisplay.setActionBar(lines.join("\n"));
@@ -1596,8 +1616,8 @@ system.runInterval(() => {
   for (const player of world.getAllPlayers()) {
     guarded("companion tick", () => {
       const pet = locate(player);
-      if (pet) update(player, pet, tick);
-      if (tick % 20 === 0) displayHud(player, pet, tasks.get(player.id), player.getDynamicProperty(hudKey) ?? defaultHudMode);
+      if (pet) guarded("companion activity", () => update(player, pet, tick));
+      if (tick % 20 === 0) displayHud(player, pet, tasks.get(player.id), getHudMode(player));
     });
   }
   if (tick % 100 === 0) {
