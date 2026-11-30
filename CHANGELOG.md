@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.9.2
+
+- Recolor Ace (Chibi 2) and his recruitment portrait to match the blue wizard reference, with navy clothing, slate-blue hair, and icy blue accents.
+
+## 3.9.1
+
+- All ten companions with wing rigs now share Sora’s wing animation and short flights over ledges, obstacles, and gaps. They use the same safe-landing checks and ground-climb fallback.
+
+## 3.9.0
+
+- Introduce 56 individual recruitable companions with separate entity IDs, spawn eggs, names, personalities, and matching UI themes. One companion can be bonded to each player at a time.
+- The Snowdrop Whistle opens the roster for new players and allows existing players to recruit a different companion after confirmation. Backpack and moving cargo transfer to the new companion.
+- Convert saved non-Mizuki variants to their matching entity when the owner and companion are loaded in suitable terrain. Preserve the existing name tag, health, effects, items, and ownership during conversion.
+
+## 3.8.2
+
+- Give each of the 56 skins a named UI theme with its own accent and trim. The appearance picker, whistle, workshop, build and crafting menus use the active skin’s theme and portrait. The companion HUD shows the active theme name.
+- Build a matching resource-pack palette for every skin, covering the hotbar, hearts, armor and hunger meters, experience bar, title screen, and supported container screens. Select the matching palette in Bedrock’s resource-pack settings.
+
+## 3.8.1
+
+- Fixed the missing equipment import used by companion gear and treat taming. Salve and biscuits only apply after payment, and failed uses return the item. Guard Biscuits preserve stronger resistance. Camp Tags stay reusable.
+- Let companions pack an empty Companion Workbench with other household blocks.
+- Restored invalid saved HUD preferences to Companion mode and clear the bed guidance prompt when switching back to HUD Off.
+- Include concrete files for every palette, including Amethyst. Align the website preview’s default and Off mode with the in-game HUD.
+
 ## 3.8.0
 
 - Added eight manually selectable resource-pack palettes for the hotbar, health hearts, XP bar and container screens. Amethyst is the default. The companion HUD readouts continue to follow the selected skin automatically.

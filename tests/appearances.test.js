@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
-import { appearanceOf, appearances } from "../behavior_pack/scripts/appearances.js";
+import { appearanceOf, appearances, companionType } from "../behavior_pack/scripts/appearances.js";
 
 const source = path => new URL("../" + path, import.meta.url);
 const archive = readFileSync(source("Chibi-Companions-Archive-Art.zip"));
@@ -33,6 +33,10 @@ const json = path => JSON.parse(file(path));
 
 test("saved appearance indices resolve to a matching model, texture, and menu icon", () => {
   const entity = json("behavior_pack/entities/mizuki.json")["minecraft:entity"];
+  const wingNames = ["left_wing", "right_wing"];
+  const controller = json("resource_pack/animation_controllers/mizuki.animation_controllers.json")
+    .animation_controllers["controller.animation.ochub.mizuki.pose"];
+  const animations = json("resource_pack/animations/companion_personalities.animation.json").animations;
   const client = json("resource_pack/entity/mizuki.entity.json")["minecraft:client_entity"].description;
   const { arrays } = json("resource_pack/render_controllers/mizuki.render_controllers.json")
     .render_controllers["controller.render.ochub.mizuki"];
@@ -46,20 +50,31 @@ test("saved appearance indices resolve to a matching model, texture, and menu ic
     .map(model => [model.description.identifier, model]));
   assert.equal(appearances.filter(Boolean).length, 56);
   assert.deepEqual(appearances.slice(6, 9), [null, null, null]);
+  const flight = animations[client.animations.fly];
+  assert.deepEqual(controller.states.fly.animations, ["fly"]);
+  assert.ok(wingNames.every(name => flight.bones[name]?.rotation));
+  let fliers = 0;
   for (const [index, profile] of appearances.entries()) {
     const icon = profile?.icon ?? "mizuki";
     const key = index === 0 || !profile ? "default" : icon;
     assert.equal(arrays.geometries["Array.variants"][index], "Geometry." + key);
     assert.equal(arrays.textures["Array.skins"][index], "Texture." + key);
-    if (!profile) assert.equal(appearanceOf({ getProperty: () => index }).icon, "mizuki");
+    if (!profile) assert.equal(appearanceOf({ typeId: "ochub:mizuki_todoroki", getProperty: () => index }).icon, "mizuki");
     const model = archiveModels.get(client.geometry[key])
       ?? json("resource_pack/models/entity/" + icon + ".geo.json")["minecraft:geometry"][0];
     assert.equal(model.description.identifier, client.geometry[key]);
+    if (profile) {
+      const hasWings = wingNames.every(name => model.bones.some(bone => bone.name === name && bone.cubes?.length));
+      const inheritedFlight = !!appearanceOf({ typeId: companionType(profile), getProperty: () => index }).canFly;
+      assert.equal(inheritedFlight, hasWings, profile.name);
+      if (hasWings) fliers++;
+    }
     const skin = file("resource_pack/" + client.textures[key] + ".png");
     assert.equal(skin.readUInt32BE(16), model.description.texture_width);
     assert.equal(skin.readUInt32BE(20), model.description.texture_height);
     assert.equal(file("resource_pack/textures/ui/companions/" + icon + ".png").toString("ascii", 1, 4), "PNG");
   }
+  assert.equal(fliers, 10);
 });
 
 test("archive chibis use solid limb rigs and dedicated, grounded walk animations", () => {
@@ -117,7 +132,7 @@ test("each archive appearance has its own dialogue and exactly one grounded idle
     assert.ok(animations[client.animations[alias]]);
     assert.equal(animations[client.animations[alias]].bones.root, undefined);
     assert.match(condition, /query.property\('cc:pose'\) == 'idle'/);
-    for (const match of condition.matchAll(/cc:appearance'\) == (\d+)/g)) {
+    for (const match of condition.matchAll(/v\.cc_appearance == (\d+)/g)) {
       const index = Number(match[1]);
       assert.ok(!cases.has(index), "appearance has more than one idle gesture");
       cases.set(index, alias);

@@ -35,9 +35,13 @@ $temp = New-Item -ItemType Directory (Join-Path ([System.IO.Path]::GetTempPath()
 try {
     $packs = (New-Item -ItemType Directory (Join-Path $temp.FullName packs)).FullName
     $stagedResources = Join-Path $temp.FullName resource_pack
+    $stagedBehavior = Join-Path $temp.FullName behavior_pack
+    Copy-Item -LiteralPath $behavior -Destination $stagedBehavior -Recurse
     Copy-Item -LiteralPath $resources -Destination $stagedResources -Recurse
     node (Join-Path $root scripts/build-ui-palettes.mjs) $stagedResources
     if ($LASTEXITCODE) { throw 'Could not generate the UI palettes.' }
+    node (Join-Path $root scripts/build-companions.mjs) $stagedBehavior $stagedResources
+    if ($LASTEXITCODE) { throw 'Could not generate the companion entities.' }
     # Copy the authored archive models, atlases, and menu icons into the staged pack.
     $artwork = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $root 'Chibi-Companions-Archive-Art.zip'))
     try {
@@ -52,7 +56,7 @@ try {
     } finally {
         $artwork.Dispose()
     }
-    foreach ($pack in @(@{Source=$behavior; File='Mizuki_Behavior.mcpack'}, @{Source=$stagedResources; File='Mizuki_Resources.mcpack'})) {
+    foreach ($pack in @(@{Source=$stagedBehavior; File='Mizuki_Behavior.mcpack'}, @{Source=$stagedResources; File='Mizuki_Resources.mcpack'})) {
         $path = Join-Path $packs $pack.File
         [System.IO.Compression.ZipFile]::CreateFromDirectory($pack.Source, $path)
     }

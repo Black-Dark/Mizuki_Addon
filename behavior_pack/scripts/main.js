@@ -1,6 +1,6 @@
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { BlockVolume, CommandPermissionLevel, CustomCommandStatus, EntityDamageCause, GameMode, ItemStack, Player, PlayerPermissionLevel, system, world } from "@minecraft/server";
-import { appearanceKey, appearanceOf, appearances, hudThemes } from "./appearances.js";
+import { BlockVolume, CommandPermissionLevel, CustomCommandStatus, EntityDamageCause, EquipmentSlot, GameMode, ItemStack, Player, PlayerPermissionLevel, system, world } from "@minecraft/server";
+import { appearanceOf, appearances, companionType, hudThemes, isCompanion, legacyCompanionType } from "./appearances.js";
 import { abortFlight, advanceFlight, followFlight, planFlight } from "./flight.js";
 import { recoverStack } from "./death-recovery.js";
 import { canStrike, mobThreat } from "./defense.js";
@@ -9,8 +9,7 @@ import { chestRank, commit, depositSlot, planInsert, planRemove, restore, snapsh
 import { canClimb, cell, center, clearSight, distance2, getBlock, key, ledgeRoute, offset, point, routeTo, routeTree, safeArrival, standable } from "./terrain.js";
 import { eligible, forgetPlacement, harvest, heldTool, makeTrigger, reachableCandidates, trackPlacement, withinWorkRange } from "./resources.js";
 
-const TYPE = "ochub:mizuki_todoroki";
-const PACK_VERSION = "3.8.0";
+const PACK_VERSION = "3.9.2";
 const BACKPACK_CAPACITY = 36;
 const ACTIVITY_TICKS = 320;
 const WORK_BATCH_SIZE = 4;
@@ -31,7 +30,7 @@ const HOUSE_BLOCKS = new Set((
   "minecraft:smithing_table minecraft:cartography_table minecraft:fletching_table minecraft:grindstone " +
   "minecraft:anvil minecraft:chipped_anvil minecraft:damaged_anvil " +
   "minecraft:bell minecraft:furnace minecraft:blast_furnace " +
-  "minecraft:smoker minecraft:brewing_stand minecraft:chest minecraft:barrel"
+  "minecraft:smoker minecraft:brewing_stand minecraft:chest minecraft:barrel cc:companion_workbench"
 ).split(" "));
 const CRAFTING_RECIPES = [
   { name: "Oak Planks", output: "minecraft:oak_planks", count: 4, ingredients: [["minecraft:oak_log", 1]] },
@@ -111,11 +110,15 @@ function guarded(label, run) {
   }
 }
 
+function linkedCompanionId(player) {
+  return world.getDynamicProperty(linkKey(player.id)) ?? player.getDynamicProperty(packKey);
+}
+
 function locate(player) {
-  const id = world.getDynamicProperty(linkKey(player.id)) ?? player.getDynamicProperty(packKey);
+  const id = linkedCompanionId(player);
   if (typeof id !== "string") return undefined;
   const pet = world.getEntity(id);
-  return pet?.isValid && pet.typeId === TYPE && pet.getDynamicProperty(ownerKey) === player.id ? pet : undefined;
+  return pet?.isValid && isCompanion(pet) && pet.getDynamicProperty(ownerKey) === player.id ? pet : undefined;
 }
 
 function workReply(player, line, fallback) {
@@ -180,6 +183,17 @@ function recoverLegacy(pet) {
     return;
   }
   if (owner) {
+    const profile = appearanceOf(pet);
+    const legacy = pet.typeId === legacyCompanionType && companionType(profile) !== legacyCompanionType;
+    if (legacy) {
+      const arrival = safeArrival(pet.dimension, pet.location);
+      if (arrival) {
+        const upgraded = guarded("companion migration", () => spawnCompanion(owner, profile, {
+          previous: pet, dimension: pet.dimension, arrival, migrate: true
+        }));
+        if (upgraded) return;
+      }
+    }
     register(owner, pet);
   }
   else {
@@ -190,19 +204,64 @@ function recoverLegacy(pet) {
   }
 }
 
-function spawnCompanion(player) {
-  const arrival = safeArrival(player.dimension, player.location);
+function spawnCompanion(player, profile, { previous, dimension = player.dimension, arrival, migrate = false } = {}) {
+  arrival ??= safeArrival(dimension, player.location);
   if (!arrival) return reply(player, "Stand near two clear blocks over solid ground and try again.");
-  const pet = player.dimension.spawnEntity(TYPE, arrival);
+  const ownerId = player.id;
+  const link = linkKey(ownerId);
+  const previousLink = world.getDynamicProperty(link);
+  const previousSpot = world.getDynamicProperty(link + ":spot");
+  const previousPlayerLink = player.getDynamicProperty(packKey);
+  const previousTask = tasks.get(ownerId);
+  const pet = dimension.spawnEntity(companionType(profile), arrival);
   try {
     if (!tame(pet)?.tame(player)) throw new Error("Bedrock rejected taming.");
+    if (previous) {
+      prepareStorage(previous);
+      const source = inv(previous);
+      const destination = inv(pet);
+      if (!source || !destination) throw new Error("The companion inventory is unavailable.");
+      for (const [slot, item] of snapshot(source).entries()) {
+        if (item) destination.setItem(slot, item);
+      }
+      for (const property of [storageLayoutKey, legacyCargoKey, recoveredKey, stayKey]) {
+        pet.setDynamicProperty(property, previous.getDynamicProperty(property));
+      }
+      if (migrate) {
+        pet.nameTag = previous.nameTag;
+        const health = previous.getComponent("minecraft:health");
+        if (health) pet.getComponent("minecraft:health")?.setCurrentValue(health.currentValue);
+        for (const effect of previous.getEffects()) {
+          pet.addEffect(effect.typeId, effect.duration, { amplifier: effect.amplifier });
+        }
+        for (const tag of previous.getTags()) pet.addTag(tag);
+      }
+    }
+    tasks.delete(ownerId);
     register(player, pet);
+    // remove() does not drop items. Keep the old inventory untouched until the
+    // replacement has been fully linked, so a failed copy never loses gear.
+    previous?.remove();
   } catch (error) {
-    pet.remove();
-    reply(player, "Your companion could not be summoned. Check the content log.");
+    try {
+      pet.remove();
+    } finally {
+      world.setDynamicProperty(link, previousLink);
+      world.setDynamicProperty(link + ":spot", previousSpot);
+      player.setDynamicProperty(packKey, previousPlayerLink);
+      if (previousTask) tasks.set(ownerId, previousTask);
+      else tasks.delete(ownerId);
+    }
     throw error;
   }
-  reply(player, "Little Snowdrop is here! Interact with me using an empty hand to open my menu.");
+  if (previousTask?.guide) {
+    guarded("refresh companion HUD", () => {
+      const mode = getHudMode(player);
+      if (mode) displayHud(player, pet, tasks.get(ownerId), mode, profile);
+      else player.onScreenDisplay.setActionBar("");
+    });
+  }
+  return pet;
 }
 
 function recallTo(pet, player) {
@@ -239,16 +298,16 @@ async function summonOrRecall(player) {
   if (recalls.has(player.id)) return reply(player, "Your companion is already on the way.");
   const existing = locate(player);
   if (existing) return reportRecall(player, existing);
-  // Adopt a tamed Mizuki from the original pack if she is currently loaded.
+  // Restore an owned companion that is loaded but lacks an owner link.
   for (const dimId of ["overworld", "nether", "the_end"]) {
-    for (const old of world.getDimension(dimId).getEntities({ type: TYPE })) {
+    for (const old of world.getDimension(dimId).getEntities({ families: ["cc_companion"] })) {
       if (tame(old)?.tamedToPlayerId === player.id) recoverLegacy(old);
     }
   }
   const legacy = locate(player);
   if (legacy) return reportRecall(player, legacy);
-  const id = world.getDynamicProperty(linkKey(player.id)) ?? player.getDynamicProperty(packKey);
-  if (typeof id !== "string") return spawnCompanion(player);
+  const id = linkedCompanionId(player);
+  if (typeof id !== "string") return selectCompanion(player);
   const raw = world.getDynamicProperty(`${linkKey(player.id)}:spot`);
   if (typeof raw !== "string") return reply(player, "Your companion is away. Return to where you last saw them.");
   const { dim, pos } = JSON.parse(raw);
@@ -257,7 +316,7 @@ async function summonOrRecall(player) {
   const areas = world.tickingAreaManager;
   // A pet may have crossed a chunk edge between the last save and unload.
   const options = { dimension, from: offset(pos, -5, 0, -5), to: offset(pos, 5, 0, 5) };
-  if (!areas.hasCapacity(options)) return reply(player, "Recall is busy. Try again in a moment or revisit her last location.");
+  if (!areas.hasCapacity(options)) return reply(player, "Recall is busy. Try again in a moment or revisit their last location.");
   recalls.add(player.id);
   try {
     await areas.createTickingArea(area, options);
@@ -471,10 +530,11 @@ async function openCraftMenu(player) {
     return reply(player, "Bring your companion within five blocks to open their crafting menu.");
   }
   if (!nearbyCraftingTable(pet)) return reply(player, "Place a crafting table within four blocks of your companion.");
-  const form = new ActionFormData().title("Companion Crafting").body("Choose a supported recipe. Your companion will use the nearby crafting table and your inventory.");
+  const appearance = appearanceOf(pet);
+  const form = companionForm(appearance, "Companion Crafting").body("Choose a supported recipe. Your companion will use the nearby crafting table and your inventory.");
   for (const recipe of CRAFTING_RECIPES) {
     const ingredients = recipe.ingredients.map(([id, count]) => `${count} ${id.split(":")[1].replaceAll("_", " ")}`);
-    form.button(`${recipe.count} ${recipe.name}\n${ingredients.join(", ")}`);
+    form.button(`${recipe.count} ${recipe.name}\n${ingredients.join(", ")}`, companionPortrait(appearance));
   }
   const result = await form.show(player);
   if (!player.isValid || result.canceled || result.selection === undefined) return;
@@ -573,9 +633,10 @@ async function openBuildMenu(player) {
   }
   const site = cell(player.location);
   const dimensionId = player.dimension.id;
-  const form = new ActionFormData().title("Companion Builds")
+  const appearance = appearanceOf(pet);
+  const form = companionForm(appearance, "Companion Builds")
     .body(`The structure goes southeast of ${key(site)}. Keep the site clear and level, and stand here while choosing.`)
-    .button("Oak Starter Cabin\n92 oak planks, 4 glass panes")
+    .button("Oak Starter Cabin\n92 oak planks, 4 glass panes", companionPortrait(appearance))
     .button("Stone Watch Post\n32 cobblestone");
   const result = await form.show(player);
   if (!player.isValid || result.canceled || result.selection === undefined) return;
@@ -591,9 +652,10 @@ async function openWorkshopMenu(player) {
   if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator) return;
   const pet = locate(player);
   if (!pet) return reply(player, "Call your companion first.");
-  const form = new ActionFormData().title("Moving and crafting")
+  const appearance = appearanceOf(pet);
+  const form = companionForm(appearance, "Moving and crafting")
     .body("Mark two opposite corners to pack supported, empty furniture. Bring one Moving Box and one roll of Packing Tape for every nine blocks.")
-    .button("Mark house corner").button("Pack marked house").button("Take moving cargo")
+    .button("Mark house corner", companionPortrait(appearance)).button("Pack marked house").button("Take moving cargo")
     .button("Craft at crafting table").button("Clear house selection");
   const result = await form.show(player);
   if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator || result.canceled) return;
@@ -613,11 +675,10 @@ function consumeHeldItem(player, typeId) {
   const equipment = player.getComponent("minecraft:equippable");
   const held = equipment?.getEquipment(EquipmentSlot.Mainhand);
   if (held?.typeId !== typeId) return false;
-  if (held.amount > 1) {
-    held.amount--;
-    return equipment.setEquipment(EquipmentSlot.Mainhand, held);
-  }
-  return equipment.setEquipment(EquipmentSlot.Mainhand, undefined);
+  if (held.amount === 1) return equipment.setEquipment(EquipmentSlot.Mainhand, undefined);
+  const remaining = held.clone();
+  remaining.amount--;
+  return equipment.setEquipment(EquipmentSlot.Mainhand, remaining);
 }
 
 const workbenchGear = new Set(["cc:healing_salve", "cc:guard_biscuit", "cc:camp_tag"]);
@@ -625,65 +686,96 @@ const workbenchGear = new Set(["cc:healing_salve", "cc:guard_biscuit", "cc:camp_
 function useWorkbenchGear(player, companion, item) {
   if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator
     || !companion.isValid || locate(player)?.id !== companion.id) return;
-  const held = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand);
+  const equipment = player.getComponent("minecraft:equippable");
+  const held = equipment?.getEquipment(EquipmentSlot.Mainhand);
   if (held?.typeId !== item || player.dimension.id !== companion.dimension.id
     || distance2(player.location, companion.location) > 25) return;
   if (item === "cc:camp_tag") return toggleStay(player);
 
+  let apply;
   if (item === "cc:healing_salve") {
     const health = companion.getComponent("minecraft:health");
     if (!health || health.currentValue <= 0 || health.currentValue >= health.effectiveMax) {
       return reply(player, "Your companion doesn't need salve right now.");
     }
-    if (!health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 8))) return;
+    apply = () => health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 8));
   } else {
-    if ((companion.getEffect("resistance")?.duration ?? 0) >= 20 * 20) {
+    const resistance = companion.getEffect("resistance");
+    if (resistance && (resistance.amplifier > 0 || resistance.duration >= 20 * 20)) {
       return reply(player, "Your companion already has enough resistance.");
     }
-    companion.addEffect("resistance", 30 * 20, { amplifier: 0, showParticles: false });
+    apply = () => Boolean(companion.addEffect("resistance", 30 * 20, { amplifier: 0, showParticles: false }));
   }
-  if (player.getGameMode() !== GameMode.Creative) consumeHeldItem(player, item);
-  reply(player, item === "cc:healing_salve" ? "Applied Healing Salve to your companion." : "Your companion has damage resistance for 30 seconds.");
+
+  const consumesItem = player.getGameMode() !== GameMode.Creative;
+  if (consumesItem && !consumeHeldItem(player, item)) return;
+  let applied = false;
+  try {
+    applied = apply();
+  } finally {
+    if (consumesItem && !applied && !equipment.setEquipment(EquipmentSlot.Mainhand, held)) {
+      throw new Error("Could not return unused companion gear to the player's hand.");
+    }
+  }
+  if (applied) reply(player, item === "cc:healing_salve" ? "Applied Healing Salve to your companion." : "Your companion has damage resistance for 30 seconds.");
 }
 
-async function changeAppearance(player, companionId) {
+async function selectCompanion(player, companionId) {
   await system.waitTicks(1);
-  if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator) return;
-  const pet = locate(player);
-  if (pet?.id !== companionId) return reply(player, "Call your companion before changing its appearance.");
-  const saved = pet.getProperty(appearanceKey) ?? 0;
-  const current = appearances[saved] ? saved : 0;
-  const options = [...appearances.entries()].filter(([, appearance]) => appearance);
+  const eligiblePlayer = () => player.isValid && fullMember(player) && player.getGameMode() !== GameMode.Spectator;
+  const bondMatches = () => linkedCompanionId(player) === companionId
+    && (!companionId || locate(player)?.id === companionId);
+  if (!eligiblePlayer()) return;
+  if (!bondMatches()) return reply(player, "Your companion bond changed. Reopen the whistle menu.");
+  const previous = locate(player);
+  const current = previous ? appearanceOf(previous) : undefined;
+  const roster = appearances.filter(Boolean);
   const pageSize = 8;
-  const pages = Math.ceil(options.length / pageSize);
-  let page = Math.floor(options.findIndex(([index]) => index === current) / pageSize);
-  while (player.isValid && fullMember(player) && player.getGameMode() !== GameMode.Spectator) {
-    const form = new ActionFormData().title("Change Appearance")
+  const pages = Math.ceil(roster.length / pageSize);
+  let page = current ? Math.floor(roster.indexOf(current) / pageSize) : 0;
+  while (eligiblePlayer()) {
+    const form = (current ? companionForm(current, "Recruit another companion") : new ActionFormData().title("Choose your companion"))
       .body(`Page ${page + 1} of ${pages}`);
-    const choices = options.slice(page * pageSize, (page + 1) * pageSize);
-    for (const [index, { icon, name, trait }] of choices) {
-      const label = index === current ? `${name} (Current)` : name;
-      form.button(`${label}\n${trait}`, `textures/ui/companions/${icon}`);
+    const choices = roster.slice(page * pageSize, (page + 1) * pageSize);
+    for (const profile of choices) {
+      const label = profile === current ? `${profile.name} (Current)` : profile.name;
+      form.button(`${label}\n${hudTheme(profile).color}${profile.uiTheme.name}§r`, companionPortrait(profile));
     }
     const navigation = [];
     if (page > 0) { form.button("Previous page"); navigation.push(page - 1); }
     if (page < pages - 1) { form.button("Next page"); navigation.push(page + 1); }
     form.button("Cancel");
     const result = await form.show(player);
-    if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator) return;
+    if (!eligiblePlayer()) return;
     if (result.cancelationReason === FormCancelationReason.UserBusy) {
       return reply(player, "Close your chat or inventory, then reopen the companion menu.");
     }
     if (result.canceled || result.selection === undefined) return;
-    const choice = choices[result.selection];
-    if (choice) {
-      const [index, appearance] = choice;
-      const ownedPet = locate(player);
-      if (ownedPet?.id !== companionId) return reply(player, "Call your companion before changing its appearance.");
-      if (index === saved) return;
-      ownedPet.setProperty(appearanceKey, index);
-      displayHud(player, ownedPet, tasks.get(player.id), player.getDynamicProperty(hudKey) ?? defaultHudMode, appearance);
-      return speak(player, appearance, appearance.greeting);
+    const profile = choices[result.selection];
+    if (profile) {
+      if (profile === current) return;
+      if (previous) {
+        await system.waitTicks(1);
+        if (!eligiblePlayer() || !bondMatches()) return;
+        const confirm = await companionForm(profile, "Recruit " + profile.name)
+          .body(`${current.name} will leave. All supplies in their backpack and moving cargo will transfer to ${profile.name}.`)
+          .button("Recruit companion", companionPortrait(profile))
+          .button("Keep " + current.name)
+          .show(player);
+        if (confirm.canceled || confirm.selection !== 0) return;
+      }
+      if (!eligiblePlayer() || !bondMatches()) return;
+      let recruited;
+      try {
+        recruited = spawnCompanion(player, profile, { previous });
+      } catch (error) {
+        reply(player, "Your companion could not be recruited. Check the content log.");
+        throw error;
+      }
+      if (!recruited) return;
+      displayHud(player, recruited, tasks.get(player.id), getHudMode(player), profile);
+      speak(player, profile, profile.greeting);
+      return;
     }
     const next = navigation[result.selection - choices.length];
     if (next === undefined) return;
@@ -706,9 +798,9 @@ async function showMenu(player) {
     const sortEnabled = !player.getDynamicProperty(sortOffKey);
     const workPaused = !!player.getDynamicProperty(workOffKey);
     const appearance = appearanceOf(pet);
-    const form = new ActionFormData().title(pet ? appearance.name : "Chibi Companions").body([
+    const form = (pet ? companionForm(appearance, appearance.name) : new ActionFormData().title("Chibi Companions")).body([
       "Chibi Companions " + PACK_VERSION,
-      ...(pet ? ["HUD theme: " + hudTheme(appearance).name] : []),
+      ...(pet ? [appearance.trait] : []),
       bag ? `Backpack  ${bag.size - bag.emptySlotsCount} / ${bag.size} slots` : "Your companion is away or hasn’t joined you yet.",
       ...(bag && bag.size < BACKPACK_CAPACITY ? ["This companion still has its older backpack."] : []),
       ...(moving?.size ? [`Moving inventory  ${moving.size - moving.emptySlotsCount} / ${moving.size} slots`] : []),
@@ -719,8 +811,8 @@ async function showMenu(player) {
       `Chest sorting  ${sortEnabled ? "On" : "Paused"}`
     ].join("\n"));
     const actions = [];
-    function button(label, action) {
-      form.button(label);
+    function button(label, action, icon) {
+      form.button(label, icon);
       actions.push(action);
     }
     if (pet) {
@@ -730,14 +822,14 @@ async function showMenu(player) {
       button("Build a house or structure", openBuildMenu);
       button("Moving and crafting", openWorkshopMenu);
     }
-    button("Call companion", summonOrRecall);
+    button(pet || linkedCompanionId(player) ? "Call companion" : "Choose a companion", summonOrRecall);
     if (pet) {
       const companionId = pet.id;
-      button("Change Appearance", () => changeAppearance(player, companionId));
+      button("Recruit another companion", () => selectCompanion(player, companionId), companionPortrait(appearance));
       button(pet.getDynamicProperty(stayKey) ? "Follow me" : "Stay here", toggleStay);
     }
     button("Companion status", companionStatus);
-    const hudMode = player.getDynamicProperty(hudKey) ?? defaultHudMode;
+    const hudMode = getHudMode(player);
     button("HUD: " + hudModes[hudMode] + " · Change mode", cycleHud);
     if (workPaused) button("Resume automatic work", resumeWork);
     else button("Pause automatic work", pauseWork);
@@ -778,7 +870,7 @@ function toggleSorting(player) {
 const commands = {
   whistle: ["Add a Snowdrop Whistle to your inventory.", giveWhistle],
   sorting: ["Pause or resume your companion’s chest sorting.", toggleSorting],
-  call: ["Call your companion or summon Mizuki for the first time.", summonOrRecall],
+  call: ["Call your companion or choose one to recruit.", summonOrRecall],
   work: ["Resume automatic mining, chopping and harvesting.", resumeWork],
   stop: ["Pause automatic mining, chopping and harvesting.", pauseWork],
   mining: ["Resume automatic work (alias for /chibi:work).", resumeWork],
@@ -835,20 +927,20 @@ world.afterEvents.worldLoad.subscribe(() => {
   guarded("recall cleanup", () => world.tickingAreaManager.removeAllTickingAreas());
   for (const id of ["overworld", "nether", "the_end"]) {
     guarded(`world load (${id})`, () => {
-      for (const pet of world.getDimension(id).getEntities({ type: TYPE })) {
+      for (const pet of world.getDimension(id).getEntities({ families: ["cc_companion"] })) {
         guarded("pet load", () => recoverLegacy(pet));
       }
     });
   }
 });
 world.afterEvents.entityLoad.subscribe(({ entity }) => {
-  if (entity.typeId === TYPE) guarded("pet load", () => recoverLegacy(entity));
+  if (isCompanion(entity)) guarded("pet load", () => recoverLegacy(entity));
 });
 world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   if (deadEntity.typeId === "minecraft:player") {
     return guarded("owner death", () => rememberDeath(deadEntity));
   }
-  if (deadEntity.typeId !== TYPE) return;
+  if (!isCompanion(deadEntity)) return;
   guarded("pet death", () => {
     const id = deadEntity.getDynamicProperty(ownerKey);
     if (!id || world.getDynamicProperty(linkKey(id)) !== deadEntity.id) return;
@@ -871,7 +963,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => guarded("p
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
   const { player, target, itemStack } = event;
-  if (target.typeId !== TYPE) return;
+  if (!isCompanion(target)) return;
   guarded("interaction", () => {
     const owner = target.getDynamicProperty(ownerKey) ?? tame(target)?.tamedToPlayerId;
     if (owner && owner !== player.id) {
@@ -912,7 +1004,8 @@ world.beforeEvents.playerInteractWithEntity.subscribe(event => {
         if (tame(target)?.tame(player)) {
           register(player, target);
           if (itemStack.typeId === "cc:companion_treat") consumeHeldItem(player, itemStack.typeId);
-          reply(player, "Little Snowdrop is your companion now.");
+          const profile = appearanceOf(target);
+          speak(player, profile, profile.greeting);
         }
       }));
     }
@@ -1001,7 +1094,7 @@ world.afterEvents.entityItemDrop.subscribe(({ entity, items }) => guarded("manua
 world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => guarded("defend owner", () => {
   if (hurtEntity.typeId !== "minecraft:player") return;
   const attacker = damageSource.damagingEntity;
-  if (!mobThreat(attacker, TYPE) || !fullMember(hurtEntity) || hurtEntity.getGameMode() === GameMode.Spectator) return;
+  if (!mobThreat(attacker) || !fullMember(hurtEntity) || hurtEntity.getGameMode() === GameMode.Spectator) return;
   const pet = locate(hurtEntity);
   if (!pet || pet.getDynamicProperty(stayKey) || attacker.dimension.id !== hurtEntity.dimension.id || pet.dimension.id !== hurtEntity.dimension.id
     || distance2(pet.location, hurtEntity.location) > 144) return;
@@ -1316,6 +1409,9 @@ function stopGuide(player, message = "Home guidance stopped.") {
     follow(pet, task);
   }
   task.guide = undefined;
+  const mode = getHudMode(player);
+  if (mode) displayHud(player, pet, task, mode);
+  else if (player.isValid) player.onScreenDisplay.setActionBar("");
   if (message) reply(player, message);
 }
 
@@ -1402,12 +1498,26 @@ function toggleStay(player) {
   reply(player, "Your companion will stay here. Use Call companion when you're ready.");
 }
 
+function companionForm(appearance, title) {
+  const { color } = hudTheme(appearance);
+  return new ActionFormData().title(`${title}\n${color}${appearance.uiTheme.name}§r`);
+}
+
+function companionPortrait(appearance) {
+  return "textures/ui/companions/" + appearance.icon;
+}
+
 function hudTheme(appearance) {
   return hudThemes[appearance.hudTheme] ?? hudThemes.orchid;
 }
 
+function getHudMode(player) {
+  const saved = player.getDynamicProperty(hudKey);
+  return Number.isInteger(saved) && saved >= 0 && saved < hudModes.length ? saved : defaultHudMode;
+}
+
 function cycleHud(player) {
-  const next = ((player.getDynamicProperty(hudKey) ?? defaultHudMode) + 1) % hudModes.length;
+  const next = (getHudMode(player) + 1) % hudModes.length;
   player.setDynamicProperty(hudKey, next);
   const task = tasks.get(player.id);
   if (!task?.guide) {
@@ -1422,7 +1532,8 @@ function displayHud(player, pet, task, mode, appearance = appearanceOf(pet)) {
   const theme = hudTheme(appearance);
   const lines = [];
   if (mode & 1) {
-    const parts = [theme.color + (pet ? appearance.voice : "Companion") + "§r"];
+    const label = pet ? `${appearance.voice} · ${appearance.uiTheme.name}` : "Companion";
+    const parts = [theme.color + label + "§r"];
     if (pet) {
       const health = pet.getComponent("minecraft:health");
       const activity = pet.getDynamicProperty(stayKey) ? "Staying"
@@ -1445,7 +1556,7 @@ function displayHud(player, pet, task, mode, appearance = appearanceOf(pet)) {
   if (mode & 2) {
     const { x, y, z } = cell(player.location);
     const sector = Math.round(player.getRotation().y / 45);
-    const heading = compassPoints[(sector + 8) % 8];
+    const heading = compassPoints[((sector % 8) + 8) % 8];
     lines.push(theme.color + heading + "§r  XYZ " + x + " / " + y + " / " + z);
   }
   player.onScreenDisplay.setActionBar(lines.join("\n"));
@@ -1479,7 +1590,7 @@ function defendOwner(player, pet, task, tick) {
   const fight = task.defense;
   const { attacker } = fight;
   if (tick >= fight.until || !fullMember(player) || player.getGameMode() === GameMode.Spectator
-    || !mobThreat(attacker, TYPE) || pet.dimension.id !== player.dimension.id
+    || !mobThreat(attacker) || pet.dimension.id !== player.dimension.id
     || attacker.dimension.id !== pet.dimension.id || distance2(player.location, attacker.location) > 144
     || distance2(player.location, pet.location) > 196) {
     if (fight.route?.flight) abortFlight(pet, fight.route.flight);
@@ -1596,8 +1707,8 @@ system.runInterval(() => {
   for (const player of world.getAllPlayers()) {
     guarded("companion tick", () => {
       const pet = locate(player);
-      if (pet) update(player, pet, tick);
-      if (tick % 20 === 0) displayHud(player, pet, tasks.get(player.id), player.getDynamicProperty(hudKey) ?? defaultHudMode);
+      if (pet) guarded("companion activity", () => update(player, pet, tick));
+      if (tick % 20 === 0) displayHud(player, pet, tasks.get(player.id), getHudMode(player));
     });
   }
   if (tick % 100 === 0) {

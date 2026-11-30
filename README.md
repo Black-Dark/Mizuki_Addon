@@ -12,6 +12,14 @@ The starting point is the supplied Chibi_Companions_Mizuki-3.0.mcaddon. The work
 - tests: inventory and terrain checks
 - CHANGELOG.md: record what each release changes and which devices tested it
 
+## Companion UI themes
+
+Use the Snowdrop Whistle or `/chibi:call` to choose from 56 individual companions. Each has its own spawn egg, personality and UI theme. You can bond with one companion at a time. To change companions, use **Recruit another companion** in the whistle menu. The old companion leaves after you confirm and their supplies transfer to the new companion.
+
+Existing worlds keep their recruited character and inventory. Saved non-Mizuki characters convert to their own entity when they and their owner are loaded and there is a safe spot to stand.
+
+To apply that palette to Minecraft’s hotbar, meters and supported container screens, select it with the gear icon on the Mizuki resource pack before joining the world. A Realm uses its configured pack selection for those textures.
+
 ## Moving house
 
 Use `/chibi:movehouse` while standing at one corner of the house, then run it again at the opposite upper corner. Use `/chibi:packhouse` to have the nearby companion move supported blocks into its dedicated Moving Inventory (slots 10–36); the regular gathering backpack remains in slots 1–9. The pack operation refuses non-empty containers and rolls the selected blocks back if an inventory write fails. `/chibi:take` transfers both inventories to the player.

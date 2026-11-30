@@ -14,7 +14,8 @@ export const appearanceKey = "cc:appearance";
 // The indices are saved on the entity and match the resource pack's render arrays.
 export const appearances = [
   {
-    icon: "mizuki", hudTheme: "orchid", name: "Mizuki Todoroki", voice: "Mizuki", trait: "Gentle and dependable",
+    icon: "mizuki", hudTheme: "orchid",
+    uiTheme: { name: "Amethyst", accent: "#9A5CC6", trim: "#DEB3F2" }, name: "Mizuki Todoroki", voice: "Mizuki", trait: "Gentle and dependable",
     greeting: "Hi again! I’ve got your back.",
     recalled: "Little Snowdrop, right here!",
     handedOver: "Here you go. I kept it all safe.",
@@ -25,7 +26,8 @@ export const appearances = [
     sortingResumed: "I’ll put things where they belong."
   },
   {
-    icon: "sora", hudTheme: "blue", name: "Sora Aizawa-Yamada", voice: "Sora", trait: "Curious and mischievous",
+    icon: "sora", hudTheme: "blue",
+    uiTheme: { name: "Storm Blue", accent: "#5885FA", trim: "#A0CFFF" }, name: "Sora Aizawa-Yamada", voice: "Sora", trait: "Curious and mischievous",
     canFly: true,
     greeting: "Tell me we’re going somewhere weird today.",
     recalled: "Found you! What did I miss?",
@@ -37,7 +39,8 @@ export const appearances = [
     sortingResumed: "Okay, shiny stuff goes in the right chests. Mostly kidding."
   },
   {
-    icon: "yukishiro", hudTheme: "silver", name: "Yukishiro Renka Aizawa", voice: "Yukishiro", trait: "Shy, sleepy, and affectionate",
+    icon: "yukishiro", hudTheme: "silver",
+    uiTheme: { name: "Moonlight", accent: "#C0CADA", trim: "#E9D8FF" }, name: "Yukishiro Renka Aizawa", voice: "Yukishiro", trait: "Shy, sleepy, and affectionate",
     greeting: "Oh… hi. Is it okay if I stay close?",
     recalled: "I’m here… you can put the whistle away now.",
     handedOver: "Here. I was saving these for you.",
@@ -48,7 +51,8 @@ export const appearances = [
     sortingResumed: "Okay. I’ll put our things away quietly."
   },
   {
-    icon: "shion", hudTheme: "red", name: "Shion Veyr Clive", voice: "Shion", trait: "Perceptive and quietly sarcastic",
+    icon: "shion", hudTheme: "red",
+    uiTheme: { name: "Ember", accent: "#F06068", trim: "#F6A665" }, name: "Shion Veyr Clive", voice: "Shion", trait: "Perceptive and quietly sarcastic",
     greeting: "I’ve surveyed the area. The dirt is exactly where we left it.",
     recalled: "You called. I assume the dirt has put up a fight.",
     handedOver: "Your supplies. I trust you’ll use better judgment than the last chest did.",
@@ -59,7 +63,8 @@ export const appearances = [
     sortingResumed: "I’ll restore order. The chests set a low bar."
   },
   {
-    icon: "lucien", hudTheme: "orchid", name: "Lucien Aurelius Morningstar", voice: "Lucien", trait: "Sophisticated and diplomatic",
+    icon: "lucien", hudTheme: "orchid",
+    uiTheme: { name: "Violet Signet", accent: "#7659AB", trim: "#D9B278" }, name: "Lucien Aurelius Morningstar", voice: "Lucien", trait: "Sophisticated and diplomatic",
     greeting: "A pleasure. Where shall we turn our attention today?",
     recalled: "At your side, as requested.",
     handedOver: "Your supplies, in good order.",
@@ -70,7 +75,8 @@ export const appearances = [
     sortingResumed: "I’ll see to it that each item reaches its proper chest."
   },
   {
-    icon: "naoki", hudTheme: "orchid", name: "Naoki Aizawa-Yamada", voice: "Naoki", trait: "Quiet, sharp, and dryly caring",
+    icon: "naoki", hudTheme: "orchid",
+    uiTheme: { name: "Night Iris", accent: "#555A8F", trim: "#A9A5CF" }, name: "Naoki Aizawa-Yamada", voice: "Naoki", trait: "Quiet, sharp, and dryly caring",
     greeting: "Hey. I’ve got the bag. Go do your thing.",
     recalled: "Here. You could’ve just said my name.",
     handedOver: "Take these. I carried them for a reason.",
@@ -82,7 +88,8 @@ export const appearances = [
   },
   null, null, null,
   {
-    "icon": "oc_lex_aizawa_yamada_da91365f", hudTheme: "red",
+    icon: "oc_lex_aizawa_yamada_da91365f", hudTheme: "red",
+    uiTheme: { name: "Crimson Aegis", accent: "#C3435D", trim: "#E6AB8E" },
     "name": "Lex Aizawa-Yamada",
     "voice": "Lex",
     "trait": "Disciplined and fiercely protective",
@@ -96,7 +103,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_seiran_todoroki_16afb5ce", hudTheme: "blue",
+    icon: "oc_seiran_todoroki_16afb5ce", hudTheme: "blue",
+    uiTheme: { name: "Winterglass", accent: "#629FCA", trim: "#C6ECEB" },
     "name": "Seiran Todoroki",
     "voice": "Seiran",
     "trait": "Polite, eerie, quietly mischievous",
@@ -110,7 +118,9 @@ export const appearances = [
     "sortingResumed": "Fine, even the shiny things go in their proper chests."
   },
   {
-    "icon": "oc_hikari_takami_9175bb8b", hudTheme: "blue",
+    icon: "oc_hikari_takami_9175bb8b", hudTheme: "blue",
+    uiTheme: { name: "Quiet Sky", accent: "#8FBBEB", trim: "#F9DAAB" },
+    canFly: true,
     "name": "Hikari Takami",
     "voice": "Hikari",
     "trait": "Quiet, sweet, unnervingly observant",
@@ -124,7 +134,8 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_lucien_noctis_dreyar_13f0f545", hudTheme: "silver",
+    icon: "oc_lucien_noctis_dreyar_13f0f545", hudTheme: "silver",
+    uiTheme: { name: "Pearl Nocturne", accent: "#ACA3BD", trim: "#F2E5E2" },
     "name": "Lucien Noctis Dreyar",
     "voice": "Lucien",
     "trait": "Gentle, shy, quietly mischievous",
@@ -138,7 +149,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_elian_vesper_dreyar_b075ed00", hudTheme: "blue",
+    icon: "oc_elian_vesper_dreyar_b075ed00", hudTheme: "blue",
+    uiTheme: { name: "Vesper Velvet", accent: "#5374BC", trim: "#D38DC9" },
     "name": "Elian Vesper Dreyar",
     "voice": "Elian",
     "trait": "Theatrical, cheeky, affectionate",
@@ -152,7 +164,8 @@ export const appearances = [
     "sortingResumed": "Places, everyone. It’s time to sort."
   },
   {
-    "icon": "oc_kuro_aizawa_9a31ea06", hudTheme: "aqua",
+    icon: "oc_kuro_aizawa_9a31ea06", hudTheme: "aqua",
+    uiTheme: { name: "Frost Aqua", accent: "#46CFDA", trim: "#A1DFE7" },
     "name": "Kuro Aizawa",
     "voice": "Kuro",
     "trait": "Calm, introverted, stubbornly loyal",
@@ -166,7 +179,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_aurelian_dreyar_f2f61c7d", hudTheme: "silver",
+    icon: "oc_aurelian_dreyar_f2f61c7d", hudTheme: "silver",
+    uiTheme: { name: "Ivory Guard", accent: "#D4BFA2", trim: "#FAE4AD" },
     "name": "Aurelian Dreyar",
     "voice": "Aurelian",
     "trait": "Soft-spoken and stubbornly protective",
@@ -180,7 +194,9 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_caelum_drayven_clive_19ff5f63", hudTheme: "silver",
+    icon: "oc_caelum_drayven_clive_19ff5f63", hudTheme: "silver",
+    uiTheme: { name: "Dove Steel", accent: "#8896AA", trim: "#DCD6CA" },
+    canFly: true,
     "name": "Caelum Drayven Clive",
     "voice": "Caelum",
     "trait": "Soft-spoken, affectionate, stubborn",
@@ -194,7 +210,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_silas_noctis_virelle_75a91692", hudTheme: "silver",
+    icon: "oc_silas_noctis_virelle_75a91692", hudTheme: "silver",
+    uiTheme: { name: "Ash and Silver", accent: "#A8B5C4", trim: "#90ACC0" },
     "name": "Silas Noctis Virelle",
     "voice": "Silas",
     "trait": "Patient, observant, dryly funny",
@@ -208,7 +225,9 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_aoi_takami_05685620", hudTheme: "blue",
+    icon: "oc_aoi_takami_05685620", hudTheme: "blue",
+    uiTheme: { name: "Cobalt Gale", accent: "#4B6ED2", trim: "#9CB8FB" },
+    canFly: true,
     "name": "Aoi Takami",
     "voice": "Aoi",
     "trait": "Independent, composed, deeply protective",
@@ -222,7 +241,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_lucien_kurose_67d60195", hudTheme: "rose",
+    icon: "oc_lucien_kurose_67d60195", hudTheme: "rose",
+    uiTheme: { name: "Wild Rose", accent: "#E766AD", trim: "#F6BDDC" },
     "name": "Lucien Kurose",
     "voice": "Lucien",
     "trait": "Charming, perceptive, fiercely loyal",
@@ -236,7 +256,8 @@ export const appearances = [
     "sortingResumed": "Places, everyone. It’s time to sort."
   },
   {
-    "icon": "oc_renka_todoroki_b6e9fda0", hudTheme: "red",
+    icon: "oc_renka_todoroki_b6e9fda0", hudTheme: "red",
+    uiTheme: { name: "Silk Garnet", accent: "#A44465", trim: "#E89DB1" },
     "name": "Renka Todoroki",
     "voice": "Renka",
     "trait": "Reserved, elegant, quietly sharp",
@@ -250,7 +271,8 @@ export const appearances = [
     "sortingResumed": "I’ll see that everything reaches the appropriate chest."
   },
   {
-    "icon": "oc_reiji_aizawa_yamada_ebeae5a1", hudTheme: "blue",
+    icon: "oc_reiji_aizawa_yamada_ebeae5a1", hudTheme: "blue",
+    uiTheme: { name: "Indigo Dusk", accent: "#6668B7", trim: "#A3B2E5" },
     "name": "Reiji Aizawa-Yamada",
     "voice": "Reiji",
     "trait": "Composed, stubborn, quietly mischievous",
@@ -264,7 +286,9 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_sora_aizawa_yamada_star_touched_shadow_05082cda", hudTheme: "blue",
+    icon: "oc_sora_aizawa_yamada_star_touched_shadow_05082cda", hudTheme: "blue",
+    uiTheme: { name: "Starlit Shadow", accent: "#606CC9", trim: "#E9DB9D" },
+    canFly: true,
     "name": "Sora Aizawa-Yamada — “Star-Touched Shadow”",
     "voice": "Sora",
     "trait": "Restless, curious, star-struck",
@@ -278,7 +302,8 @@ export const appearances = [
     "sortingResumed": "Fine, even the shiny things go in their proper chests."
   },
   {
-    "icon": "oc_kai_kageyama_819d72d4", hudTheme: "silver",
+    icon: "oc_kai_kageyama_819d72d4", hudTheme: "silver",
+    uiTheme: { name: "Graphite Frost", accent: "#788EA5", trim: "#D0E3E3" },
     "name": "Kai Kageyama",
     "voice": "Kai",
     "trait": "Disciplined, reserved, quietly loyal",
@@ -292,7 +317,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_ritsuki_aizawa_yamada_9f390492", hudTheme: "blue",
+    icon: "oc_ritsuki_aizawa_yamada_9f390492", hudTheme: "blue",
+    uiTheme: { name: "Periwinkle Stage", accent: "#838EE1", trim: "#F4ADD2" },
     "name": "Ritsuki Aizawa-Yamada",
     "voice": "Ritsuki",
     "trait": "Gentle, theatrical, easily flustered",
@@ -306,7 +332,8 @@ export const appearances = [
     "sortingResumed": "Places, everyone. It’s time to sort."
   },
   {
-    "icon": "oc_yukito_takami_aizawa_579a0d10", hudTheme: "blue",
+    icon: "oc_yukito_takami_aizawa_579a0d10", hudTheme: "blue",
+    uiTheme: { name: "Squall Teal", accent: "#448FB7", trim: "#9DE3D1" },
     "name": "Yukito Takami-Aizawa",
     "voice": "Yukito",
     "trait": "Mischievous, stubborn, secretly sensitive",
@@ -320,7 +347,8 @@ export const appearances = [
     "sortingResumed": "Fine, even the shiny things go in their proper chests."
   },
   {
-    "icon": "oc_renji_takami_todoroki_a292b177", hudTheme: "red",
+    icon: "oc_renji_takami_todoroki_a292b177", hudTheme: "red",
+    uiTheme: { name: "Copper Wing", accent: "#DC6451", trim: "#FFC98C" },
     "name": "Renji Takami-Todoroki",
     "voice": "Renji",
     "trait": "Cocky, impulsive, quietly affectionate",
@@ -334,7 +362,8 @@ export const appearances = [
     "sortingResumed": "I’ve got the chests. Keep going."
   },
   {
-    "icon": "oc_akito_kazehane_e584c413", hudTheme: "gold",
+    icon: "oc_akito_kazehane_e584c413", hudTheme: "gold",
+    uiTheme: { name: "Sun Gold", accent: "#F4B048", trim: "#FCE3A3" },
     "name": "Akito Kazehane",
     "voice": "Akito",
     "trait": "Quiet, affectionate, easily embarrassed",
@@ -348,7 +377,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_yukito_todoroki_d76553ca", hudTheme: "blue",
+    icon: "oc_yukito_todoroki_d76553ca", hudTheme: "blue",
+    uiTheme: { name: "Snow Day", accent: "#72ACF4", trim: "#CAF0FF" },
     "name": "Yukito Todoroki",
     "voice": "Yukito",
     "trait": "Playful, stubborn, affectionate",
@@ -362,7 +392,8 @@ export const appearances = [
     "sortingResumed": "Fine, even the shiny things go in their proper chests."
   },
   {
-    "icon": "oc_kuroya_todoroki_aac120be", hudTheme: "orchid",
+    icon: "oc_kuroya_todoroki_aac120be", hudTheme: "orchid",
+    uiTheme: { name: "Black Plum", accent: "#754878", trim: "#BE87D2" },
     "name": "Kuroya Todoroki",
     "voice": "Kuroya",
     "trait": "Territorial, suspicious, fiercely loyal",
@@ -376,7 +407,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_shion_todoroki_1ca1cffc", hudTheme: "silver",
+    icon: "oc_shion_todoroki_1ca1cffc", hudTheme: "silver",
+    uiTheme: { name: "Soft Snow", accent: "#C2CDD4", trim: "#CEDCF8" },
     "name": "Shion Todoroki",
     "voice": "Shion",
     "trait": "Reserved, gentle, quietly stubborn",
@@ -390,7 +422,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_akihiro_takami_a592bad1", hudTheme: "rose",
+    icon: "oc_akihiro_takami_a592bad1", hudTheme: "rose",
+    uiTheme: { name: "Dusty Mauve", accent: "#B67C9E", trim: "#E8C6E0" },
     "name": "Akihiro Takami",
     "voice": "Akihiro",
     "trait": "Quiet, observant, dryly sarcastic",
@@ -404,7 +437,8 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_raiki_takami_todoroki_7e2b3747", hudTheme: "red",
+    icon: "oc_raiki_takami_todoroki_7e2b3747", hudTheme: "red",
+    uiTheme: { name: "Scarlet Spark", accent: "#E8556A", trim: "#FFCB71" },
     "name": "Raiki Takami-Todoroki",
     "voice": "Raiki",
     "trait": "Impulsive, affectionate, mischievous",
@@ -418,7 +452,8 @@ export const appearances = [
     "sortingResumed": "I’ve got the chests. Keep going."
   },
   {
-    "icon": "oc_kuroha_takami_todoroki_bfe1a9cd", hudTheme: "orchid",
+    icon: "oc_kuroha_takami_todoroki_bfe1a9cd", hudTheme: "orchid",
+    uiTheme: { name: "Orchid Mischief", accent: "#AF59DE", trim: "#F9A1D5" },
     "name": "Kuroha Takami-Todoroki",
     "voice": "Kuroha",
     "trait": "Chaotic, clingy, playful",
@@ -432,7 +467,8 @@ export const appearances = [
     "sortingResumed": "Fine, even the shiny things go in their proper chests."
   },
   {
-    "icon": "oc_kaien_todoroki_a95e44ec", hudTheme: "gold",
+    icon: "oc_kaien_todoroki_a95e44ec", hudTheme: "gold",
+    uiTheme: { name: "Hearth Brass", accent: "#C49454", trim: "#F4CE8D" },
     "name": "Kaien Todoroki",
     "voice": "Kaien",
     "trait": "Laid-back, confident, fiercely protective",
@@ -446,7 +482,8 @@ export const appearances = [
     "sortingResumed": "I’ve got the chests. Keep going."
   },
   {
-    "icon": "oc_kazuki_aizawa_yamada_b6962b6f", hudTheme: "red",
+    icon: "oc_kazuki_aizawa_yamada_b6962b6f", hudTheme: "red",
+    uiTheme: { name: "Briar Red", accent: "#B96B6E", trim: "#E3A2AE" },
     "name": "Kazuki Aizawa-Yamada",
     "voice": "Kazuki",
     "trait": "Shy, loyal, quietly sarcastic",
@@ -460,7 +497,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_renjiro_aizawa_yamada_425ddac1", hudTheme: "red",
+    icon: "oc_renjiro_aizawa_yamada_425ddac1", hudTheme: "red",
+    uiTheme: { name: "Red Dusk", accent: "#985D76", trim: "#CEA8BB" },
     "name": "Renjiro Aizawa-Yamada",
     "voice": "Renjiro",
     "trait": "Sleepy, mischievous, fiercely loyal",
@@ -474,7 +512,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_kohaku_todoroki_786395fe", hudTheme: "red",
+    icon: "oc_kohaku_todoroki_786395fe", hudTheme: "red",
+    uiTheme: { name: "Amber Rose", accent: "#DE846A", trim: "#FFD3AF" },
     "name": "Kohaku Todoroki",
     "voice": "Kohaku",
     "trait": "Gentle, bashful, protective",
@@ -488,7 +527,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_minato_shiosaki_b77b3e32", hudTheme: "aqua",
+    icon: "oc_minato_shiosaki_b77b3e32", hudTheme: "aqua",
+    uiTheme: { name: "Tidepool", accent: "#4FBBA8", trim: "#B3E9DC" },
     "name": "Minato Shiosaki",
     "voice": "Minato",
     "trait": "Shy with strangers, playful with friends",
@@ -502,7 +542,8 @@ export const appearances = [
     "sortingResumed": "Fine, even the shiny things go in their proper chests."
   },
   {
-    "icon": "oc_akihiro_yamada_aizawa_d5f04d83", hudTheme: "rose",
+    icon: "oc_akihiro_yamada_aizawa_d5f04d83", hudTheme: "rose",
+    uiTheme: { name: "Blush Quartz", accent: "#D38BAF", trim: "#F6CFCE" },
     "name": "Akihiro Yamada-Aizawa",
     "voice": "Akihiro",
     "trait": "Soft-spoken, affectionate, observant",
@@ -516,7 +557,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_haruki_sakamata_60138914", hudTheme: "lime",
+    icon: "oc_haruki_sakamata_60138914", hudTheme: "lime",
+    uiTheme: { name: "Spring Green", accent: "#85CB61", trim: "#D2EA94" },
     "name": "Haruki Sakamata",
     "voice": "Haruki",
     "trait": "Playful, clingy, surprisingly stubborn",
@@ -530,7 +572,8 @@ export const appearances = [
     "sortingResumed": "I’ve got the chests. Keep going."
   },
   {
-    "icon": "oc_riku_aizawa_takami_todoroki_3d1db200", hudTheme: "rose",
+    icon: "oc_riku_aizawa_takami_todoroki_3d1db200", hudTheme: "rose",
+    uiTheme: { name: "Neon Fuchsia", accent: "#D853B8", trim: "#D99AFD" },
     "name": "Riku Aizawa - Takami-Todoroki",
     "voice": "Riku",
     "trait": "Confident, sarcastic, thrill-seeking",
@@ -544,7 +587,8 @@ export const appearances = [
     "sortingResumed": "I’ve got the chests. Keep going."
   },
   {
-    "icon": "oc_ren_aizawa_takami_todoroki_afbcc615", hudTheme: "blue",
+    icon: "oc_ren_aizawa_takami_todoroki_afbcc615", hudTheme: "blue",
+    uiTheme: { name: "Slate Current", accent: "#567F9D", trim: "#9DBFCC" },
     "name": "Ren Aizawa - Takami-Todoroki",
     "voice": "Ren",
     "trait": "Strategic, deadpan, quietly affectionate",
@@ -558,7 +602,8 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_renji_dreyar_f8a27db7", hudTheme: "orchid",
+    icon: "oc_renji_dreyar_f8a27db7", hudTheme: "orchid",
+    uiTheme: { name: "Smoky Violet", accent: "#876A9B", trim: "#D9AAB4" },
     "name": "Renji Dreyar",
     "voice": "Renji",
     "trait": "Sarcastic, perceptive, guardedly affectionate",
@@ -572,7 +617,9 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_akio_vermilion_e403fe3a", hudTheme: "gold",
+    icon: "oc_akio_vermilion_e403fe3a", hudTheme: "gold",
+    uiTheme: { name: "Vermilion Gold", accent: "#E69A48", trim: "#F7CD7D" },
+    canFly: true,
     "name": "Akio Vermilion",
     "voice": "Akio",
     "trait": "Quiet, stubborn, fiercely loyal",
@@ -586,7 +633,9 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_akito_takami_todoroki_3f70b00a", hudTheme: "red",
+    icon: "oc_akito_takami_todoroki_3f70b00a", hudTheme: "red",
+    uiTheme: { name: "Cinder Cherry", accent: "#AE4651", trim: "#DC8B78" },
+    canFly: true,
     "name": "Akito Takami-Todoroki",
     "voice": "Akito",
     "trait": "Moody, mischievous, secretly sensitive",
@@ -600,7 +649,9 @@ export const appearances = [
     "sortingResumed": "Fine, even the shiny things go in their proper chests."
   },
   {
-    "icon": "oc_sora_takami_b75aef73", hudTheme: "silver",
+    icon: "oc_sora_takami_b75aef73", hudTheme: "silver",
+    uiTheme: { name: "Cloud Silver", accent: "#B8C2CF", trim: "#ACDCE5" },
+    canFly: true,
     "name": "Sora Takami",
     "voice": "Sora",
     "trait": "Serene, teasing, quietly rebellious",
@@ -614,7 +665,8 @@ export const appearances = [
     "sortingResumed": "I’ll see that everything reaches the appropriate chest."
   },
   {
-    "icon": "oc_ace_b552bf59", hudTheme: "orchid",
+    icon: "oc_ace_b552bf59", hudTheme: "orchid",
+    uiTheme: { name: "Ink Orchid", accent: "#66507D", trim: "#AC9BCF" },
     "name": "Ace",
     "voice": "Ace",
     "trait": "Guarded, observant, meticulous",
@@ -628,7 +680,8 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_ace_74dda3e9", hudTheme: "blue",
+    icon: "oc_ace_74dda3e9", hudTheme: "blue",
+    uiTheme: { name: "Precision Blue", accent: "#547DDB", trim: "#ADCEFF" },
     "name": "Ace (Chibi 2)",
     "voice": "Ace",
     "trait": "Reserved, thoughtful, precise",
@@ -642,7 +695,9 @@ export const appearances = [
     "sortingResumed": "I’ll see that everything reaches the appropriate chest."
   },
   {
-    "icon": "oc_akito_takami_todoroki_7afc3c30", hudTheme: "red",
+    icon: "oc_akito_takami_todoroki_7afc3c30", hudTheme: "red",
+    uiTheme: { name: "Flameheart", accent: "#EC7244", trim: "#FFBE80" },
+    canFly: true,
     "name": "Akito Takami-Todoroki (Chibi 2)",
     "voice": "Akito",
     "trait": "Short-tempered, protective, quietly affectionate",
@@ -656,7 +711,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_aelius_clive_ba2acdab", hudTheme: "blue",
+    icon: "oc_aelius_clive_ba2acdab", hudTheme: "blue",
+    uiTheme: { name: "Daybreak Azure", accent: "#559DDC", trim: "#FFD18E" },
     "name": "Aelius Clive",
     "voice": "Aelius",
     "trait": "Cheerful, affectionate, mischievously confident",
@@ -670,7 +726,9 @@ export const appearances = [
     "sortingResumed": "Places, everyone. It’s time to sort."
   },
   {
-    "icon": "oc_ace_morningstar_death_9431d9a5", hudTheme: "red",
+    icon: "oc_ace_morningstar_death_9431d9a5", hudTheme: "red",
+    uiTheme: { name: "Blood Moon", accent: "#8D4659", trim: "#D6937D" },
+    canFly: true,
     "name": "Ace Morningstar Death",
     "voice": "Ace",
     "trait": "Calm, guarded, intimidatingly protective",
@@ -684,7 +742,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_akira_morningstar_70b33f54", hudTheme: "red",
+    icon: "oc_akira_morningstar_70b33f54", hudTheme: "red",
+    uiTheme: { name: "Signal Red", accent: "#D34D45", trim: "#FFC15B" },
     "name": "Akira Morningstar",
     "voice": "Akira",
     "trait": "Alert, intense, sensitive to loud noise",
@@ -698,7 +757,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_silas_veyr_morningstar_7256297b", hudTheme: "silver",
+    icon: "oc_silas_veyr_morningstar_7256297b", hudTheme: "silver",
+    uiTheme: { name: "Silver Silk", accent: "#A8A9B7", trim: "#DAC4AD" },
     "name": "Silas Veyr Morningstar",
     "voice": "Silas",
     "trait": "Calculating, charismatic, composed",
@@ -712,7 +772,8 @@ export const appearances = [
     "sortingResumed": "I’ll see that everything reaches the appropriate chest."
   },
   {
-    "icon": "oc_azriel_tsukiyo_morningstar_0948c750", hudTheme: "orchid",
+    icon: "oc_azriel_tsukiyo_morningstar_0948c750", hudTheme: "orchid",
+    uiTheme: { name: "Twilight Lavender", accent: "#A286D1", trim: "#F2B9D7" },
     "name": "Azriel Tsukiyo Morningstar",
     "voice": "Azriel",
     "trait": "Gentle, mysterious, quietly playful",
@@ -726,7 +787,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_nyx_aoi_morningstar_c3d2d0a8", hudTheme: "rose",
+    icon: "oc_nyx_aoi_morningstar_c3d2d0a8", hudTheme: "rose",
+    uiTheme: { name: "Rose Ink", accent: "#B65ABD", trim: "#F0A7BC" },
     "name": "Nyx Aoi Morningstar",
     "voice": "Nyx",
     "trait": "Artistic, sensitive, quietly sarcastic",
@@ -740,7 +802,8 @@ export const appearances = [
     "sortingResumed": "I’ll put the supplies where they fit."
   },
   {
-    "icon": "oc_noctis_umbra_morningstar_9aef306b", hudTheme: "orchid",
+    icon: "oc_noctis_umbra_morningstar_9aef306b", hudTheme: "orchid",
+    uiTheme: { name: "Midnight Amethyst", accent: "#704D9A", trim: "#A5A3E6" },
     "name": "Noctis Umbra Morningstar",
     "voice": "Noctis",
     "trait": "Intelligent, stubborn, quietly affectionate",
@@ -754,7 +817,8 @@ export const appearances = [
     "sortingResumed": "I’ll sort it and stand watch while you work."
   },
   {
-    "icon": "oc_haruki_felis_dreyar_e7612d66", hudTheme: "red",
+    icon: "oc_haruki_felis_dreyar_e7612d66", hudTheme: "red",
+    uiTheme: { name: "Foxfire", accent: "#C2705B", trim: "#FAC693" },
     "name": "Haruki Felis Dreyar",
     "voice": "Haruki",
     "trait": "Shy, sleepy, gently mischievous",
@@ -768,7 +832,8 @@ export const appearances = [
     "sortingResumed": "I’ll put everything away for you."
   },
   {
-    "icon": "oc_renji_clive_fff3e16c", hudTheme: "gold",
+    icon: "oc_renji_clive_fff3e16c", hudTheme: "gold",
+    uiTheme: { name: "Honey Bronze", accent: "#CA9959", trim: "#F2D5A1" },
     "name": "Renji Clive",
     "voice": "Renji",
     "trait": "Perceptive, sarcastic, close with trusted friends",
@@ -783,6 +848,21 @@ export const appearances = [
   },
 ];
 
+export const legacyCompanionType = "ochub:mizuki_todoroki";
+
+export function companionType(profile) {
+  return profile === appearances[0] ? legacyCompanionType : "ochub:" + profile.icon;
+}
+
+const companionProfiles = new Map(appearances.filter(Boolean).map(profile => [companionType(profile), profile]));
+
+export function isCompanion(entity) {
+  return companionProfiles.has(entity?.typeId);
+}
+
 export function appearanceOf(companion) {
-  return appearances[companion?.getProperty(appearanceKey)] ?? appearances[0];
+  if (companion?.typeId === legacyCompanionType) {
+    return appearances[companion.getProperty(appearanceKey)] ?? appearances[0];
+  }
+  return companionProfiles.get(companion?.typeId) ?? appearances[0];
 }

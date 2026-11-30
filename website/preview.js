@@ -48,7 +48,7 @@ function icon(name) {
 function showContainer(kind) {
   const [name, caption] = screens[kind];
   preview.replaceChildren();
-  preview.setAttribute('aria-label', 'Illustrated ' + name.toLowerCase() + ' screen in lilac and charcoal');
+  preview.setAttribute('aria-label', 'Illustrated ' + name.toLowerCase() + ' screen');
   const title = document.createElement('strong');
   title.textContent = name;
   preview.append(title);
@@ -87,7 +87,7 @@ const hudOptions = document.querySelector('.hud-options');
 const hudReadouts = document.querySelector('.hud-readouts');
 const companionSelect = document.getElementById('companion-theme');
 const themeName = document.getElementById('theme-name');
-let hudMode = 'off';
+let hudMode = 'companion';
 for (const [index, companion] of companionThemes.entries()) {
   const option = document.createElement('option');
   option.value = String(index);
@@ -96,9 +96,10 @@ for (const [index, companion] of companionThemes.entries()) {
 }
 companionSelect.value = '0';
 function renderHud() {
-  const { voice, theme, swatch } = companionThemes[Number(companionSelect.value)];
+  const { voice, theme, swatch, trim } = companionThemes[Number(companionSelect.value)];
   themeName.textContent = 'Theme: ' + theme;
-  hudReadouts.style.setProperty('--companion-accent', swatch);
+  document.documentElement.style.setProperty('--companion-accent', swatch);
+  document.documentElement.style.setProperty('--companion-trim', trim);
   hudReadouts.replaceChildren();
   function readout(label, value) {
     const line = document.createElement('div');
@@ -107,7 +108,7 @@ function renderHud() {
     line.append(accent, '  ' + value);
     hudReadouts.append(line);
   }
-  if (hudMode === 'companion' || hudMode === 'both') readout(voice, 'Following  20 HP  6 blocks');
+  if (hudMode === 'companion' || hudMode === 'both') readout(voice + ' · ' + theme, 'Following  20 HP  6 blocks');
   if (hudMode === 'navigation' || hudMode === 'both') readout('NE', 'XYZ 128 / 64 / -32');
   hudReadouts.hidden = hudMode === 'off';
   for (const button of hudOptions.querySelectorAll('button')) {
@@ -121,7 +122,6 @@ hudOptions.addEventListener('click', event => {
   renderHud();
 });
 companionSelect.addEventListener('change', () => {
-  if (hudMode === 'off') hudMode = 'both';
   renderHud();
 });
 renderHud();

@@ -156,7 +156,7 @@
         }
       }
     },
-    "animation.ochub.companion.sora_fly": {
+    "animation.ochub.companion.wing_flight": {
       "loop": true,
       "animation_length": 0.48,
       "bones": {
