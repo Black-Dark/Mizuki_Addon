@@ -9,7 +9,7 @@ import { chestRank, commit, depositSlot, planInsert, planRemove, restore, snapsh
 import { canClimb, cell, center, clearSight, distance2, getBlock, key, ledgeRoute, offset, point, routeTo, routeTree, safeArrival, standable } from "./terrain.js";
 import { eligible, forgetPlacement, harvest, heldTool, makeTrigger, reachableCandidates, trackPlacement, withinWorkRange } from "./resources.js";
 
-const PACK_VERSION = "3.9.2";
+const PACK_VERSION = "3.9.4";
 const BACKPACK_CAPACITY = 36;
 const ACTIVITY_TICKS = 320;
 const WORK_BATCH_SIZE = 4;
@@ -132,6 +132,20 @@ function remember(pet, ownerId) {
   const { dimension, location } = pet;
   world.setDynamicProperty(linkKey(ownerId), pet.id);
   world.setDynamicProperty(`${linkKey(ownerId)}:spot`, JSON.stringify({ dim: dimension.id, pos: cell(location) }));
+}
+
+function lastCompanionSpot(player) {
+  const raw = world.getDynamicProperty(`${linkKey(player.id)}:spot`);
+  if (typeof raw !== "string") return;
+  let spot;
+  try {
+    spot = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  const { dim, pos } = spot ?? {};
+  if (typeof dim !== "string" || !dim || !pos || ![pos.x, pos.y, pos.z].every(Number.isSafeInteger)) return;
+  return { dim, pos };
 }
 
 function setPose(pet, pose) {
@@ -308,17 +322,17 @@ async function summonOrRecall(player) {
   if (legacy) return reportRecall(player, legacy);
   const id = linkedCompanionId(player);
   if (typeof id !== "string") return selectCompanion(player);
-  const raw = world.getDynamicProperty(`${linkKey(player.id)}:spot`);
-  if (typeof raw !== "string") return reply(player, "Your companion is away. Return to where you last saw them.");
-  const { dim, pos } = JSON.parse(raw);
-  const dimension = world.getDimension(dim);
+  const spot = lastCompanionSpot(player);
+  if (!spot) return reply(player, "Your companion is away. Return to where you last saw them.");
+  const { dim, pos } = spot;
   const area = `cc.recall.${player.id}`;
   const areas = world.tickingAreaManager;
-  // A pet may have crossed a chunk edge between the last save and unload.
-  const options = { dimension, from: offset(pos, -5, 0, -5), to: offset(pos, 5, 0, 5) };
-  if (!areas.hasCapacity(options)) return reply(player, "Recall is busy. Try again in a moment or revisit their last location.");
   recalls.add(player.id);
   try {
+    const dimension = world.getDimension(dim);
+    // A pet may have crossed a chunk edge between the last save and unload.
+    const options = { dimension, from: offset(pos, -5, 0, -5), to: offset(pos, 5, 0, 5) };
+    if (!areas.hasCapacity(options)) return reply(player, "Recall is busy. Try again in a moment or revisit their last location.");
     await areas.createTickingArea(area, options);
     if (!player.isValid) return;
     const loaded = locate(player);
@@ -331,7 +345,9 @@ async function summonOrRecall(player) {
     console.warn(`[Chibi Companions] Recall: ${error}`);
   } finally {
     recalls.delete(player.id);
-    if (areas.hasTickingArea(area)) areas.removeTickingArea(area);
+    guarded("recall cleanup", () => {
+      if (areas?.hasTickingArea(area)) areas.removeTickingArea(area);
+    });
   }
 }
 
@@ -701,10 +717,14 @@ function useWorkbenchGear(player, companion, item) {
     apply = () => health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 8));
   } else {
     const resistance = companion.getEffect("resistance");
-    if (resistance && (resistance.amplifier > 0 || resistance.duration >= 20 * 20)) {
+    if (resistance && (resistance.amplifier > 0 || resistance.duration < 0 || resistance.duration >= 20 * 20)) {
       return reply(player, "Your companion already has enough resistance.");
     }
-    apply = () => Boolean(companion.addEffect("resistance", 30 * 20, { amplifier: 0, showParticles: false }));
+    apply = () => {
+      companion.addEffect("resistance", 30 * 20, { amplifier: 0, showParticles: false });
+      // Read the applied effect rather than depend on the optional return value.
+      return (companion.getEffect("resistance")?.duration ?? 0) >= 30 * 20 - 1;
+    };
   }
 
   const consumesItem = player.getGameMode() !== GameMode.Creative;
@@ -718,6 +738,31 @@ function useWorkbenchGear(player, companion, item) {
     }
   }
   if (applied) reply(player, item === "cc:healing_salve" ? "Applied Healing Salve to your companion." : "Your companion has damage resistance for 30 seconds.");
+}
+
+function befriend(player, target, item) {
+  if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator || !target.isValid
+    || player.dimension.id !== target.dimension.id || distance2(player.location, target.location) > 25) return;
+  const tameable = tame(target);
+  if (!tameable || tameable.isTamed || target.getDynamicProperty(ownerKey)) return;
+  if (linkedCompanionId(player)) return reply(player, "You already have a companion.");
+  const equipment = player.getComponent("minecraft:equippable");
+  const held = equipment?.getEquipment(EquipmentSlot.Mainhand);
+  if (held?.typeId !== item) return;
+  const usesTreat = item === "cc:companion_treat" && player.getGameMode() !== GameMode.Creative;
+  if (usesTreat && !consumeHeldItem(player, item)) return;
+  let bonded = false;
+  try {
+    bonded = tameable.tame(player);
+  } finally {
+    if (usesTreat && !bonded && !equipment.setEquipment(EquipmentSlot.Mainhand, held)) {
+      throw new Error("Could not return the unused companion treat to the player's hand.");
+    }
+  }
+  if (!bonded) return;
+  register(player, target);
+  const profile = appearanceOf(target);
+  speak(player, profile, profile.greeting);
 }
 
 async function selectCompanion(player, companionId) {
@@ -916,7 +961,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry, itemComponentReg
       system.run(() => guarded(name, () => {
         if (!player.isValid) return;
         const result = action(player);
-        if (result) result.catch(error => guarded(name, () => { throw error; }));
+        result?.catch?.(error => guarded(name, () => { throw error; }));
       }));
       return { status: CustomCommandStatus.Success };
     });
@@ -994,20 +1039,8 @@ world.beforeEvents.playerInteractWithEntity.subscribe(event => {
       if (locate(player)?.id === target.id) requestMenu(player);
     } else if (["minecraft:dried_kelp", "cc:companion_treat"].includes(itemStack?.typeId) && !owner) {
       event.cancel = true;
-      system.run(() => guarded("befriend", () => {
-        if (!player.isValid || !fullMember(player) || player.getGameMode() === GameMode.Spectator || !target.isValid || tame(target)?.isTamed) return;
-        if (world.getDynamicProperty(linkKey(player.id)) || player.getDynamicProperty(packKey)) {
-          return reply(player, "You already have a companion.");
-        }
-        if (itemStack.typeId === "cc:companion_treat"
-          && inv(player)?.getItem(player.selectedSlotIndex)?.typeId !== itemStack.typeId) return;
-        if (tame(target)?.tame(player)) {
-          register(player, target);
-          if (itemStack.typeId === "cc:companion_treat") consumeHeldItem(player, itemStack.typeId);
-          const profile = appearanceOf(target);
-          speak(player, profile, profile.greeting);
-        }
-      }));
+      const item = itemStack.typeId;
+      system.run(() => guarded("befriend", () => befriend(player, target, item)));
     }
   });
 });
@@ -1565,9 +1598,9 @@ function displayHud(player, pet, task, mode, appearance = appearanceOf(pet)) {
 function companionStatus(player) {
   const pet = locate(player);
   if (!pet) {
-    const raw = world.getDynamicProperty(linkKey(player.id) + ":spot");
-    if (typeof raw !== "string") return reply(player, "No companion location has been recorded.");
-    const { dim, pos } = JSON.parse(raw);
+    const spot = lastCompanionSpot(player);
+    if (!spot) return reply(player, "No companion location has been recorded.");
+    const { dim, pos } = spot;
     return reply(player, "Last seen in " + dim.replace("minecraft:", "") + " at " + key(pos) + ".");
   }
   const health = pet.getComponent("minecraft:health");
