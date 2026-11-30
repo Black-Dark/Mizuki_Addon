@@ -9,7 +9,7 @@ import { chestRank, commit, depositSlot, planInsert, planRemove, restore, snapsh
 import { canClimb, cell, center, clearSight, distance2, getBlock, key, ledgeRoute, offset, point, routeTo, routeTree, safeArrival, standable } from "./terrain.js";
 import { eligible, forgetPlacement, harvest, heldTool, makeTrigger, reachableCandidates, trackPlacement, withinWorkRange } from "./resources.js";
 
-const PACK_VERSION = "3.9.1";
+const PACK_VERSION = "3.9.2";
 const BACKPACK_CAPACITY = 36;
 const ACTIVITY_TICKS = 320;
 const WORK_BATCH_SIZE = 4;

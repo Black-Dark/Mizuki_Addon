@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.9.2
+
+- Recolor Ace (Chibi 2) and his recruitment portrait to match the blue wizard reference, with navy clothing, slate-blue hair, and icy blue accents.
+
 ## 3.9.1
 
 - All ten companions with wing rigs now share Sora’s wing animation and short flights over ledges, obstacles, and gaps. They use the same safe-landing checks and ground-climb fallback.
