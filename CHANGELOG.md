@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.9.4
+
+- Rebuild the verified 3.9.2 baseline with a version higher than 3.9.3 and preserve the pack IDs for in-place import.
+- Fix treat taming payment and refund failed taming attempts. Recheck the held item and interaction distance before taming.
+- Verify Guard Biscuit resistance from the effect on the companion and preserve permanent or stronger resistance.
+- Handle malformed saved companion locations without breaking Recall or Status.
+
 ## 3.9.2
 
 - Recolor Ace (Chibi 2) and his recruitment portrait to match the blue wizard reference, with navy clothing, slate-blue hair, and icy blue accents.

@@ -4,7 +4,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { appearanceKey, appearanceOf, appearances, companionType, hudThemes, isCompanion, legacyCompanionType } from "../behavior_pack/scripts/appearances.js";
 import { snapshot } from "../behavior_pack/scripts/inventory.js";
-import { cell, distance2, safeArrival } from "../behavior_pack/scripts/terrain.js";
+import { cell, distance2, key, safeArrival } from "../behavior_pack/scripts/terrain.js";
 
 const main = readFileSync(new URL("../behavior_pack/scripts/main.js", import.meta.url), "utf8")
   .replace(/^import .*;$/gm, line =>
@@ -61,9 +61,9 @@ function start() {
       return new Promise(resolve => prompts.push(resolve));
     }
   }
-  const exports = runInNewContext(main + "\n;({ getTask, getHudMode, openMenus, recallTo, showMenu, useWorkbenchGear, cycleHud, stopGuide, displayHud, selectCompanion, locate });", {
+  const exports = runInNewContext(main + "\n;({ getTask, getHudMode, openMenus, recallTo, showMenu, useWorkbenchGear, cycleHud, stopGuide, displayHud, selectCompanion, locate, befriend, summonOrRecall, companionStatus });", {
     world, system: { beforeEvents: signals(), currentTick: 100, runInterval() {}, async waitTicks() {} },
-    cell, distance2, safeArrival, snapshot,
+    cell, distance2, key, safeArrival, snapshot,
     GameMode: { Spectator: "spectator", Creative: "creative" }, PlayerPermissionLevel: { Member: 1, Operator: 2 },
     ActionFormData: Form, FormCancelationReason: { UserBusy: "busy" },
     appearanceOf, appearances, companionType, hudThemes, isCompanion, legacyCompanionType,
@@ -195,7 +195,7 @@ test("gear is owner-only, applies once, and restores payment when application fa
     setCurrentValue(next) { if (declineHeal) return false; health = next; return true; }
   } : inventoryComponent(id);
   pet.getEffect = () => effect;
-  pet.addEffect = (_name, duration, { amplifier }) => effect = { duration, amplifier };
+  pet.addEffect = (_name, duration, { amplifier }) => { effect = { duration, amplifier }; };
   const stack = (typeId, amount) => ({ typeId, amount, clone() { return stack(typeId, this.amount); } });
   let held = stack("cc:healing_salve", 2);
   const equipment = {
@@ -230,6 +230,10 @@ test("gear is owner-only, applies once, and restores payment when application fa
   effect = { amplifier: 1, duration: 40 };
   apply();
   assert.equal(effect.amplifier, 1);
+  assert.equal(held.amount, 1);
+  effect = { amplifier: 0, duration: -1 };
+  apply();
+  assert.equal(effect.duration, -1);
   assert.equal(held.amount, 1);
   effect = undefined;
   apply();
@@ -345,4 +349,54 @@ test("the roster recruits a new entity and requires confirmation to replace it",
   assert.equal(yukishiro.typeId, companionType(appearances[2]));
   assert.equal(yukishiro.getComponent("minecraft:inventory").container.getItem(62), cargo);
   assert.equal(sora.isValid, false);
+});
+
+test("befriending requires the held treat and returns it if taming fails", () => {
+  const { addPlayer, addPet, befriend, locate } = start();
+  const player = addPlayer("owner");
+  const pet = addPet(undefined);
+  const component = pet.getComponent.bind(pet);
+  let tameAttempts = 0, allowBond = false, paymentAllowed = false;
+  const tame = { tame() { tameAttempts++; return allowBond; } };
+  pet.getComponent = name => name === "minecraft:tameable" ? tame : component(name);
+  const typeId = "cc:companion_treat";
+  const treat = { typeId, amount: 1 };
+  let held = treat;
+  player.getComponent = () => ({
+    getEquipment: () => held,
+    setEquipment(_slot, item) {
+      if (!paymentAllowed) return false;
+      held = item;
+      return true;
+    }
+  });
+  befriend(player, pet, typeId);
+  assert.equal(tameAttempts, 0);
+  paymentAllowed = true;
+  befriend(player, pet, typeId);
+  assert.equal(tameAttempts, 1);
+  assert.equal(held, treat);
+  assert.equal(locate(player), undefined);
+  allowBond = true;
+  befriend(player, pet, typeId);
+  assert.equal(tameAttempts, 2);
+  assert.equal(held, undefined);
+  assert.equal(locate(player), pet);
+});
+
+test("malformed saved locations leave recall and status usable", async () => {
+  const { addPlayer, world, summonOrRecall, companionStatus, warnings } = start();
+  const player = addPlayer("owner");
+  const messages = [];
+  player.sendMessage = message => messages.push(message);
+  world.setDynamicProperty("cc:owner-link:owner", "unloaded");
+  for (const data of ["{", "null", '{"dim":"overworld","pos":{"x":"bad"}}']) {
+    world.setDynamicProperty("cc:owner-link:owner:spot", data);
+    await summonOrRecall(player);
+    companionStatus(player);
+  }
+  assert.equal(messages.length, 6);
+  assert.match(messages[0], /Return to where you last saw them/);
+  assert.match(messages[1], /No companion location/);
+  assert.deepEqual(warnings, []);
 });
