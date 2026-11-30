@@ -1,6 +1,6 @@
 # Mizuki Workshop
 
-The starting point is the supplied Chibi_Companions_Mizuki-3.0.mcaddon. The workshop preserves the existing pack and module UUIDs so Minecraft can recognize updates.
+The development baseline is Chibi Companions 3.9.2 with the blue wizard artwork for Ace. The workshop preserves the existing pack and module UUIDs so Minecraft can recognize updates.
 
 ## Where to work
 
@@ -9,7 +9,9 @@ The starting point is the supplied Chibi_Companions_Mizuki-3.0.mcaddon. The work
 - resource_pack: base models, textures, animations and in-game text
 - Chibi-Companions-Archive-Art.zip: rebuilt archive chibi models, textures, and menu icons included by the build
 - art: character-specific visual designs and the artwork generator
-- tests: inventory and terrain checks
+- scripts/build-companions.mjs and scripts/build-ui-palettes.mjs: generated companion definitions, spawn egg translations and resource-pack palettes
+- tests: companion, inventory, HUD and terrain checks
+- legacy/: historical backups kept for recovery
 - CHANGELOG.md: record what each release changes and which devices tested it
 
 ## Companion UI themes
@@ -22,7 +24,7 @@ To apply that palette to Minecraft’s hotbar, meters and supported container sc
 
 ## Moving house
 
-Use `/chibi:movehouse` while standing at one corner of the house, then run it again at the opposite upper corner. Use `/chibi:packhouse` to have the nearby companion move supported blocks into its dedicated Moving Inventory (slots 10–36); the regular gathering backpack remains in slots 1–9. The pack operation refuses non-empty containers and rolls the selected blocks back if an inventory write fails. `/chibi:take` transfers both inventories to the player.
+Use `/chibi:movehouse` while standing at one corner of the house, then run it again at the opposite upper corner. Use `/chibi:packhouse` to have the nearby companion move supported blocks into its dedicated 27-slot Moving Inventory. The regular gathering backpack has 36 separate slots. The pack operation refuses non-empty containers and rolls the selected blocks back if an inventory write fails. `/chibi:take` transfers both inventories to the player.
 
 The current pack supports crafting/enchanting tables, workstations, anvils, jukeboxes, bells, campfires, furnaces, smokers, brewing stands, chests and barrels. This is a block-item move: it does not preserve non-empty container contents or unsupported blocks. In multiplayer, mark only an area you are authorized to edit; the add-on does not currently provide land-claim ownership checks.
 
